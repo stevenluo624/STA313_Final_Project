@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# StatCan downloads are 20-280 MB; re-download them with curl (see README). Only the cleaned table is committed.
+data/external/

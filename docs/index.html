@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where is social assistance pressure highest in Ontario?</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Where is social assistance pressure highest in Ontario?</h1>
+    <p class="subtitle">Ontario Works (OW) and Ontario Disability Support Program (ODSP) cases per 1,000 residents,
+      compared with rent, income and unemployment in 15 census metropolitan areas (CMAs), 2003 to 2026</p>
+  </header>
+
+  <!-- 1a Controls -->
+  <section class="panel controls">
+    <div class="control-row">
+      <div class="control">
+        <div class="control-label">PROGRAM</div>
+        <div class="program-buttons">
+          <button data-program="ow" class="program ow">Ontario Works</button>
+          <button data-program="odsp" class="program odsp">ODSP</button>
+          <button data-program="both" class="program both active">Both</button>
+        </div>
+      </div>
+      <div class="control">
+        <div class="control-label">ECONOMIC MEASURE</div>
+        <select id="measure"></select>
+      </div>
+      <div class="control time">
+        <div class="control-label">TIME PERIOD</div>
+        <div class="time-row">
+          <button id="play" class="play" title="Play through time">▶</button>
+          <div class="slider-box">
+            <input id="quarter" type="range" min="0" step="1">
+            <div class="slider-ends"><span>2003</span><span>2026</span></div>
+          </div>
+          <span id="period-label" class="period-label"></span>
+        </div>
+      </div>
+      <button id="reset" class="reset">↺ Reset</button>
+    </div>
+    <ol class="steps">
+      <li><span>1</span><b>Choose Filters:</b> Program, measure, and time</li>
+      <li><span>2</span><b>Explore a CMA:</b> Click any region</li>
+      <li><span>3</span><b>Compare two CMAs:</b> Select another region</li>
+      <li><span>4</span><b>Explore change:</b> Drag across the timeline</li>
+      <li class="badge">1a</li>
+    </ol>
+  </section>
+
+  <div class="row top">
+    <!-- 1b Hexagon tile map -->
+    <section class="panel">
+      <div class="badge corner">1b</div>
+      <h2>Where are case rates highest?</h2>
+      <p class="caption">Each hexagon is one CMA, placed roughly where it sits in Ontario. Left half is OW, right half is ODSP.
+        Darker means more cases per 1,000 residents.</p>
+      <div id="hexmap" class="chart hex"></div>
+    </section>
+
+    <!-- 1c Paired scatterplots -->
+    <section class="panel">
+      <div class="badge corner">1c</div>
+      <h2>Do CMAs with higher rent have higher case rates?</h2>
+      <p class="caption" id="scatter-caption">One dot per CMA in the chosen quarter. Both panels share the same axes so OW and ODSP can be compared directly.
+        Dashed grey lines mark the median of the 15 CMAs.</p>
+      <div id="scatter" class="chart scatter"></div>
+      <p class="note" id="scatter-note">Grey trail shows where the selected CMA sat in earlier years (2003 to now). Hover any dot for exact values.
+        The x axis changes with the cost measure menu.</p>
+    </section>
+  </div>
+
+  <div class="row bottom">
+    <!-- 1d Stacked timelines -->
+    <section class="panel">
+      <div class="badge corner">1d</div>
+      <h2>How have caseloads, rent, income and jobs moved together?</h2>
+      <p class="caption">Selected CMA (<span class="selected-name">Hamilton</span>) against the average of all 15 CMAs (grey).
+        The top three rows are indexed so 2003 = 100. Unemployment is shown as a rate. All rows share one time axis.</p>
+      <div id="timelines" class="chart timelines"></div>
+      <div class="brush-row">
+        <span class="brush-label">Drag to set period</span>
+        <div id="brush" class="chart brush"></div>
+      </div>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--ow)"></i>OW, selected CMA</span>
+        <span><i class="swatch" style="background:var(--odsp)"></i>ODSP, selected CMA</span>
+        <span><i class="swatch" style="background:#000"></i>selected CMA</span>
+        <span><i class="swatch" style="background:var(--grey)"></i>average of 15 CMAs</span>
+      </div>
+    </section>
+
+    <!-- 1e Strip plot -->
+    <section class="panel">
+      <div class="badge corner">1e</div>
+      <div class="panel-head">
+        <h2>How does the selected CMA compare with the rest?</h2>
+        <button id="clear-selection" class="clear">✕ Clear selection</button>
+      </div>
+      <p class="caption">Each row places all 15 CMAs from lowest (left) to highest (right) on one measure. The selected CMA is joined
+        across rows so its profile reads top to bottom.</p>
+      <div id="strip" class="chart strip"></div>
+      <div class="legend" id="strip-legend"></div>
+      <p class="note">Hover any dot to see its CMA name and highlight it in every view.</p>
+    </section>
+  </div>
+</main>
+
+<script src="js/plotly.min.js"></script>
+<script src="data/app_data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/hexmap.js"></script>
+<script src="js/scatter.js"></script>
+<script src="js/timelines.js"></script>
+<script src="js/strip.js"></script>
+<script src="js/controls.js"></script>
+</body>
+</html>

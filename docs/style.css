@@ -1,0 +1,149 @@
+/* Page styles. Colours match style.py: OW blue, ODSP orange, selected black. */
+:root {
+  --ow: #3a6bb0;
+  --odsp: #cf6a2c;
+  --grey: #b8b8b8;
+  --text: #222222;
+  --muted: #6b6b6b;
+  --border: #dddddd;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #fafafa;
+  color: var(--text);
+  font-family: Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+}
+
+main { max-width: 1320px; margin: 0 auto; padding: 24px 24px 48px; }
+
+h1 { font-size: 24px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+.subtitle { margin: 0 0 16px; color: var(--muted); }
+.caption, .note { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.note { margin: 6px 0 0; }
+
+.panel {
+  position: relative;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+}
+
+.row { display: grid; gap: 16px; margin-top: 16px; }
+.row.top { grid-template-columns: 2fr 3fr; }
+.row.bottom { grid-template-columns: 1fr 1fr; }
+
+/* Small black view labels (1a, 1b, ...) as in the mock */
+.badge {
+  display: inline-block;
+  background: #111;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+.badge.corner { position: absolute; top: -9px; left: 12px; }
+
+/* 1a Controls */
+.control-row { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+.control-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+.program-buttons { display: flex; gap: 6px; }
+button { font: inherit; cursor: pointer; }
+.program {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 6px;
+  padding: 6px 14px;
+}
+.program.ow { color: var(--ow); }
+.program.odsp { color: var(--odsp); }
+.program.active.ow { background: var(--ow); border-color: var(--ow); color: white; }
+.program.active.odsp { background: var(--odsp); border-color: var(--odsp); color: white; }
+.program.active.both { background: #222; border-color: #222; color: white; }
+
+select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: white;
+  min-width: 250px;
+}
+
+.control.time { flex: 1; min-width: 320px; }
+.time-row { display: flex; align-items: center; gap: 12px; }
+.play {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: #222;
+  color: white;
+  font-size: 12px;
+}
+.slider-box { flex: 1; }
+.slider-box input { width: 100%; accent-color: #222; margin: 0; }
+.slider-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.period-label { font-weight: 600; min-width: 64px; }
+
+.reset {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 6px;
+  padding: 6px 14px;
+}
+
+.steps {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  background: #f4f4f4;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.steps li span {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #222; color: white;
+  font-size: 11px; margin-right: 6px;
+}
+.steps li b { margin-right: 4px; }
+.steps .badge { margin-left: auto; }
+
+/* Charts */
+.chart.hex { height: 410px; }
+.chart.scatter { height: 410px; }
+.chart.timelines { height: 430px; }
+.chart.strip { height: 400px; }
+
+.brush-row { display: flex; align-items: center; }
+/* 120px wide = the timeline chart's left margin, so the brush lines up with the time axis */
+.brush-label { width: 120px; flex: none; font-size: 11.5px; color: var(--muted); }
+.chart.brush { flex: 1; height: 34px; }
+
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.swatch { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.legend .dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  vertical-align: middle; margin-right: 6px; border: 1.5px solid #000;
+}
+.legend .dash { display: inline-block; width: 16px; border-top: 2px dashed #000; vertical-align: middle; margin: 0 6px 0 4px; }
+
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.clear {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.clear[hidden] { display: none; }

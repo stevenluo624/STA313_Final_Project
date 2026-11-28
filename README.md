@@ -1,1 +1,54 @@
 # STA313_Final_Project
+
+Where is social assistance pressure highest in Ontario? An interactive page
+comparing Ontario Works (OW) and ODSP caseload rates with rent, income and
+unemployment in 15 Ontario CMAs, 2003 to 2026.
+
+## How it is built
+
+- **Python (pandas + Plotly)** cleans and joins the data and prepares every chart.
+- **`docs/`** is the finished static website (HTML, CSS, JavaScript). The
+  JavaScript in `docs/js/` links the views (hover, click, brush, play), since a
+  static site has no Python running.
+
+```
+data_pipeline.py     raw files -> data/clean/cma_quarter.csv (one row per CMA per quarter)
+style.py             shared colours, fonts, labels, hex map layout
+views/*.py           per-view preparation (hexmap, scatter, timelines, strip, tooltip)
+app.py               entry point: writes docs/data/app_data.js
+docs/index.html      the page; docs/js/<view>.js draws each view, main.js links them
+```
+
+## Run it
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python app.py              # rebuilds docs/data/app_data.js from data/clean/cma_quarter.csv
+open docs/index.html       # or double-click it
+```
+
+Only rerun the data pipeline if the raw data changes. It needs the StatCan
+tables, which are too large to commit:
+
+```bash
+for t in 17100148 34100133 11100009 14100461; do
+  mkdir -p data/external/$t
+  curl -L -o data/external/$t/$t.zip "https://www150.statcan.gc.ca/n1/tbl/csv/${t}-eng.zip"
+  unzip -o data/external/$t/$t.zip -d data/external/$t && rm data/external/$t/$t.zip
+done
+python data_pipeline.py && python app.py
+```
+
+## Publish on GitHub Pages
+
+Commit `docs/`, push, then on GitHub: **Settings → Pages → Build and deployment →
+Deploy from a branch → `main` / `/docs` → Save**. The page appears at
+`https://<user>.github.io/<repo>/` after a minute or two.
+
+## Data sources
+
+- OW and ODSP case counts by CMA: [mjmoon/sta313-project-datasets](https://github.com/mjmoon/sta313-project-datasets) (ONT-SA)
+- Statistics Canada 17-10-0148-01 (population), 34-10-0133-01 (CMHC average rent, 2 bedroom),
+  11-10-0009-01 (median total income, all families), 14-10-0461-01 (unemployment rate)
+- Ottawa–Gatineau uses the Ontario part only. Annual values are repeated across the four quarters.
