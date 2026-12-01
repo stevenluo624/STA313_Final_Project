@@ -22,14 +22,12 @@ BAND = "#f0f0f0"      # recession / COVID bands
 
 FADE = 0.3            # opacity of non-hovered marks while hovering
 
-# 2 x 2 colours for the map (1b). Each CMA is above or below the 15-CMA median
-# on OW and on ODSP in the chosen quarter: key = "OW class, ODSP class".
-BIVARIATE = {
-    "low,low": "#e3e3e3",    # both rates at or below the median
-    "high,low": "#4f86c9",   # OW above the median only (blue, as OW)
-    "low,high": "#e8914f",   # ODSP above the median only (orange, as ODSP)
-    "high,high": "#5c3a26",  # both rates above the median (dark: blue and orange mixed)
-}
+# Bivariate colours for the map (1b). Each program has a light-to-dark ramp in
+# its own hue (low, mid, high caseload rate). A CMA's colour mixes its OW shade
+# with its ODSP shade, like overlapping inks (views/geomap.py does the mixing):
+# low + low = pale grey, high + high = dark brown, high on one = that program's hue.
+OW_RAMP = ["#e6edf6", "#9fb9dc", OW]
+ODSP_RAMP = ["#fbece2", "#eeb08a", ODSP]
 
 # Cost measures in the dropdown: column name -> labels.
 MEASURES = {
@@ -90,6 +88,6 @@ def for_javascript():
     """The style values the JavaScript files need."""
     return {
         "font": FONT, "text": TEXT, "muted": MUTED, "ow": OW, "odsp": ODSP,
-        "selected": SELECTED, "compare": COMPARE, "bivariate": BIVARIATE, "grey": GREY, "greyDark": GREY_DARK, "noData": NO_DATA,
+        "selected": SELECTED, "compare": COMPARE, "grey": GREY, "greyDark": GREY_DARK, "noData": NO_DATA,
         "fade": FADE, "measures": MEASURES,
     }

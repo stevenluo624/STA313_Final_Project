@@ -1,12 +1,16 @@
 """1b Map: Python side.
 
 A geographic map of southern Ontario with one dot per CMA. Thunder Bay is far
-to the north west, so it has a small inset map of its own. Each dot takes one of
-4 colours (style.BIVARIATE): its OW rate and its ODSP rate are each above or at/below
-the median of the 15 CMAs in the chosen quarter.
+to the north west, so it has a small inset map of its own.
 
-Python stores the dot positions and the static figure (the two map areas).
-docs/js/geomap.js colours the dots for the current quarter and draws the 2 x 2 legend.
+Bivariate colour: each CMA's OW rate is low, mid or high (light to dark blue),
+and so is its ODSP rate (light to dark orange). The dot's colour mixes the two
+shades, so darker always means more cases. Low / mid / high are thirds of all
+CMA-quarter rates since 2003, fixed over time, so colours change as rates change.
+
+Python stores the dot positions, the class breaks, the 3 x 3 mixed colours and
+the static figure (the two map areas).
+docs/js/geomap.js colours the dots for the current quarter and draws the legend.
 The map outlines come from docs/js/topojson/ (Plotly's North America file), so
 the page needs no map server.
 """
@@ -49,10 +53,28 @@ def base_figure():
     return fig
 
 
-def prepare(cmas):
+def mix(colour_a, colour_b):
+    """Mix two colours like overlapping inks (multiply): light + light stays light,
+    dark + dark becomes darker."""
+    a = [int(colour_a[k:k + 2], 16) for k in (1, 3, 5)]
+    b = [int(colour_b[k:k + 2], 16) for k in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * y / 255):02x}" for x, y in zip(a, b))
+
+
+def class_breaks(values):
+    """The two cut points that split all rates into thirds (low, mid, high)."""
+    return [round(values.quantile(1 / 3), 1), round(values.quantile(2 / 3), 1)]
+
+
+def prepare(df, cmas):
     """Everything docs/js/geomap.js needs."""
     abbrs = cmas["cma_abbr"].tolist()
     return {
+        "breaks": {"ow": class_breaks(df["ow_rate"].dropna()), "odsp": class_breaks(df["odsp_rate"].dropna())},
+        # palette[ow class][odsp class], classes 0 = low, 1 = mid, 2 = high
+        "palette": [[mix(ow, odsp) for odsp in style.ODSP_RAMP] for ow in style.OW_RAMP],
+        "owRamp": style.OW_RAMP,    # used alone when only Ontario Works is shown
+        "odspRamp": style.ODSP_RAMP,  # used alone when only ODSP is shown
         "lat": [style.CMA_CENTRES[a][0] for a in abbrs],
         "lon": [style.CMA_CENTRES[a][1] for a in abbrs],
         "labelPosition": [style.LABEL_POSITIONS[a] for a in abbrs],
