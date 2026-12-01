@@ -40,7 +40,6 @@ def build_app_data():
         "periods": quarters["period"].tolist(),
         "timeX": time_x,
         "defaultT": int(quarters.loc[quarters["period"] == style.DEFAULT_PERIOD, "t"].iloc[0]),
-        "defaultCma": cmas["cma_code"].tolist().index(style.DEFAULT_CMA),
         "values": {col: grid(df, col) for col in VALUE_COLUMNS},
         "tooltip": tooltip.tooltips(df),
         "geomap": geomap.prepare(df, cmas),

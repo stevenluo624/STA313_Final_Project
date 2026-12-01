@@ -7,7 +7,7 @@ const DEFAULTS = {
   program: "both",
   measure: "rent",
   t: APP.defaultT,
-  selected: APP.defaultCma,
+  selected: null, // no CMA is selected when the page opens
   compare: null,
   hovered: null,
   brush: null,
@@ -104,13 +104,22 @@ function clickCma(i) {
   else setState({ compare: i });
 }
 
+// Redrawing a chart under the mouse makes Plotly send "unhover" and then "hover"
+// again. Waiting a moment before clearing the hover (and cancelling if a new
+// hover arrives) stops the highlight from flickering on and off.
+let unhoverTimer = null;
+
 function linkChart(div) {
   div.on("plotly_hover", (event) => {
+    clearTimeout(unhoverTimer);
     const i = cmaFromEvent(event);
     if (i !== null && i !== state.hovered) setState({ hovered: i });
   });
   div.on("plotly_unhover", () => {
-    if (state.hovered !== null) setState({ hovered: null });
+    clearTimeout(unhoverTimer);
+    unhoverTimer = setTimeout(() => {
+      if (state.hovered !== null) setState({ hovered: null });
+    }, 100);
   });
   div.on("plotly_click", (event) => {
     const i = cmaFromEvent(event);

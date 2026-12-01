@@ -1,6 +1,6 @@
 """Data pipeline: load, clean and join everything into one table.
 
-Output: one row per CMA per quarter (15 CMAs x 93 quarters, 2003 Q1 to 2026 Q1),
+Output: one row per CMA per quarter (15 CMAs x 92 quarters, 2003 Q1 to 2025 Q4),
 saved to data/clean/cma_quarter.csv. The app only reads that small file.
 
 It also cuts the 15 CMA outlines for the map (1b) out of Statistics Canada's
@@ -147,6 +147,9 @@ def build_table():
     df["period"] = df["year"].astype(str) + " Q" + df["quarter"].astype(str)
     # t = 0, 1, 2, ... one step per quarter; the time slider uses it.
     df["t"] = (df["year"] - df["year"].min()) * 4 + df["quarter"] - 1
+    # Drop the latest quarters that have no population yet: without it there are
+    # no rates (and no StatCan values), so every chart would be empty.
+    df = df[df["t"] <= df.loc[df["population"].notna(), "t"].max()]
 
     columns = [
         "cma_code", "cma_name", "cma_abbr", "year", "quarter", "period", "t",

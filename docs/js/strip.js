@@ -89,7 +89,9 @@ function drawStrip() {
       mode: "markers",
       customdata: dots.customdata,
       marker: {
-        size: dots.customdata.map((i) => (i === state.hovered ? 12 : 10)),
+        // Same size when hovered: a bigger dot makes Plotly pass the hover to an overlapping
+        // neighbour, and the highlight would flip back and forth between them.
+        size: 10,
         color: dots.customdata.map((i) => (i === state.hovered ? STYLE.text : "#c9c9c9")),
         opacity: dots.opacity,
         line: { color: "white", width: 1 },

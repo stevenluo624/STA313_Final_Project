@@ -43,7 +43,6 @@ BANDS = [
     {"label": "COVID-19", "start": 2020.0, "end": 2021.0},
 ]
 
-DEFAULT_CMA = 537          # Hamilton is selected when the page opens
 DEFAULT_PERIOD = "2025 Q4"  # latest quarter with population data
 
 # Map (1b): approximate centre (latitude, longitude) of each CMA.

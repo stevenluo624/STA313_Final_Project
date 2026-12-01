@@ -2,7 +2,7 @@
 
 Where is social assistance pressure highest in Ontario? An interactive page
 comparing Ontario Works (OW) and ODSP caseload rates with rent, income and
-unemployment in 15 Ontario CMAs, 2003 to 2026.
+unemployment in 15 Ontario CMAs, 2003 to 2025.
 
 ## How it is built
 
