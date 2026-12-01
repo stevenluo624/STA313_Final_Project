@@ -14,7 +14,7 @@ unemployment in 15 Ontario CMAs, 2003 to 2026.
 ```
 data_pipeline.py     raw files -> data/clean/cma_quarter.csv (one row per CMA per quarter)
 style.py             shared colours, fonts, labels, hex map layout
-views/*.py           per-view preparation (hexmap, scatter, timelines, strip, tooltip)
+views/*.py           per-view preparation (geomap, scatter, timelines, strip, tooltip)
 app.py               entry point: writes docs/data/app_data.js
 docs/index.html      the page; docs/js/<view>.js draws each view, main.js links them
 ```

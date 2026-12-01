@@ -20,7 +20,7 @@ import plotly.io
 
 import style
 from data_pipeline import grid, load_clean
-from views import hexmap, scatter, strip, timelines, tooltip
+from views import geomap, scatter, strip, timelines, tooltip
 
 DOCS = Path("docs")
 VALUE_COLUMNS = ["ow_rate", "odsp_rate", "rent", "income", "unemployment", "rent_share"]
@@ -43,7 +43,7 @@ def build_app_data():
         "defaultCma": cmas["cma_code"].tolist().index(style.DEFAULT_CMA),
         "values": {col: grid(df, col) for col in VALUE_COLUMNS},
         "tooltip": tooltip.tooltips(df),
-        "hexmap": hexmap.prepare(df, cmas),
+        "geomap": geomap.prepare(cmas),
         "scatter": scatter.prepare(df),
         "timelines": timelines.prepare(df, time_x),
         "strip": strip.prepare(df),

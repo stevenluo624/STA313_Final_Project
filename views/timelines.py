@@ -1,7 +1,7 @@
 """1d Stacked timelines: Python side.
 
 Python computes:
-- the indexed series (2003 = 100) for caseloads, rent and income,
+- the series of each CMA in its own units (cases per 1,000, $, %),
 - the average of the 15 CMAs for each row (the grey lines),
 - the static figure: four rows on one time axis, recession and COVID bands,
 - the small "drag to set period" brush figure under the timelines (2c),
@@ -15,22 +15,13 @@ import plotly.graph_objects as go
 import style
 from data_pipeline import grid
 
-INDEXED = ["ow_rate", "odsp_rate", "rent", "income"]
+COLUMNS = ["ow_rate", "odsp_rate", "rent", "income", "unemployment"]
 # The caseload label is clickable (it opens the enlarged caseload chart), so it
 # carries a small hint underneath.
-CASELOAD_LABEL = f"Caseload<br>(index)<br><span style='font-size:10px;color:{style.MUTED}'>↗ click to enlarge</span>"
-ROW_LABELS = [CASELOAD_LABEL, "Average rent<br>(index)", "Median family<br>income (index)", "Unemployment<br>rate (%)"]
+CASELOAD_LABEL = f"Cases per<br>1,000 residents<br><span style='font-size:10px;color:{style.MUTED}'>↗ click to enlarge</span>"
+ROW_LABELS = [CASELOAD_LABEL, "Average rent<br>($ per month)", "Median family<br>income ($)", "Unemployment<br>rate (%)"]
 X_RANGE = [2002.8, 2026.4]
 X_TICKS = [2003, 2008, 2013, 2018, 2023]
-
-
-def add_index(df):
-    """value / (CMA's 2003 average) x 100. Blank if the CMA has no 2003 value."""
-    df = df.copy()
-    for col in INDEXED:
-        base = df[df["year"] == 2003].groupby("cma_code")[col].mean()
-        df[col + "_index"] = df[col] / df["cma_code"].map(base) * 100
-    return df
 
 
 def average_of_cmas(df, col):
@@ -87,7 +78,7 @@ def zoom_figure():
     fig.update_xaxes(range=X_RANGE, dtick=1, tickvals=list(range(2003, 2027)), showgrid=True, gridcolor=style.GRID,
                      zeroline=False, fixedrange=True, linecolor="#cccccc", tickfont=dict(size=11, color=style.MUTED))
     fig.update_yaxes(showgrid=True, gridcolor=style.GRID, zeroline=False, fixedrange=True,
-                     tickfont=dict(size=11, color=style.MUTED), title=dict(text="Index (2003 = 100)", font=dict(size=12)))
+                     tickfont=dict(size=11, color=style.MUTED), title=dict(text="Cases per 1,000 residents", font=dict(size=12)))
     return fig
 
 
@@ -114,11 +105,9 @@ def brush_figure(time_x):
 
 def prepare(df, time_x):
     """Everything docs/js/timelines.js needs."""
-    df = add_index(df)
     return {
-        "series": {col: grid(df, col + "_index") for col in INDEXED} | {"unemployment": grid(df, "unemployment")},
-        "average": {col: average_of_cmas(df, col + "_index") for col in INDEXED}
-        | {"unemployment": average_of_cmas(df, "unemployment")},
+        "series": {col: grid(df, col) for col in COLUMNS},
+        "average": {col: average_of_cmas(df, col) for col in COLUMNS},
         "figure": base_figure().to_plotly_json(),
         "brushFigure": brush_figure(time_x).to_plotly_json(),
         "zoomFigure": zoom_figure().to_plotly_json(),

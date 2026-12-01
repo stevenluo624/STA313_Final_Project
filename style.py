@@ -1,7 +1,7 @@
 """Shared style: colours, fonts, labels and the hex map layout.
 
 Every view (Python and JavaScript) reads its colours from here, so OW is always
-blue, ODSP is always orange, and the selected CMA is always outlined in black.
+blue, ODSP is always orange, the selected CMA is always green, and the second CMA is purple.
 app.py copies these values into the web page as window.APP.style.
 """
 
@@ -12,7 +12,8 @@ GRID = "#ececec"
 
 OW = "#3a6bb0"        # Ontario Works: blue
 ODSP = "#cf6a2c"      # ODSP: orange
-SELECTED = "#000000"  # selected CMA outline / line
+# The selected CMA is green, not black: the text is near-black, so a black mark did not stand out.
+SELECTED = "#0f8b6c"  # selected CMA outline / line
 COMPARE = "#8e3fa8"   # second CMA (purple), so the pair is easy to tell apart
 GREY = "#b8b8b8"      # other CMAs, 15-CMA average
 GREY_DARK = "#8c8c8c"
@@ -21,9 +22,14 @@ BAND = "#f0f0f0"      # recession / COVID bands
 
 FADE = 0.3            # opacity of non-hovered marks while hovering
 
-# Sequential scales for the hex map (light = few cases, dark = many cases).
-OW_SCALE = ["#e8eef7", "#b3c7e3", "#7499cb", "#3a6bb0", "#21467f"]
-ODSP_SCALE = ["#f9eadf", "#efc3a2", "#e0925f", "#c0622a", "#8a3f15"]
+# 2 x 2 colours for the map (1b). Each CMA is above or below the 15-CMA median
+# on OW and on ODSP in the chosen quarter: key = "OW class, ODSP class".
+BIVARIATE = {
+    "low,low": "#e3e3e3",    # both rates at or below the median
+    "high,low": "#4f86c9",   # OW above the median only (blue, as OW)
+    "low,high": "#e8914f",   # ODSP above the median only (orange, as ODSP)
+    "high,high": "#5c3a26",  # both rates above the median (dark: blue and orange mixed)
+}
 
 # Cost measures in the dropdown: column name -> labels.
 MEASURES = {
@@ -42,26 +48,30 @@ BANDS = [
 DEFAULT_CMA = 537          # Hamilton is selected when the page opens
 DEFAULT_PERIOD = "2025 Q4"  # latest quarter with population data
 
-# Hex tile map: (column, row) of each hexagon, laid out roughly like Ontario.
-# Columns are in hexagon widths, rows go downwards. Odd rows sit half a
-# hexagon to the right, as in any hex grid. TBY, OTT and WSR float off the grid
-# like in the mock.
-HEX_POSITIONS = {
-    "TBY": (0.3, 0.1),
-    "SUD": (3.0, 0.0),
-    "BAR": (2.5, 1.0),
-    "PTB": (3.5, 1.0),
-    "OTT": (6.4, 1.3),
-    "KCW": (1.0, 2.0),
-    "GPH": (2.0, 2.0),
-    "TOR": (3.0, 2.0),
-    "OSH": (4.0, 2.0),
-    "KGN": (5.0, 2.0),
-    "LDN": (0.5, 3.0),
-    "BRA": (1.5, 3.0),
-    "HAM": (2.5, 3.0),
-    "STC": (3.5, 3.0),
-    "WSR": (-0.5, 4.2),
+# Map (1b): approximate centre (latitude, longitude) of each CMA.
+CMA_CENTRES = {
+    "TBY": (48.38, -89.25),
+    "SUD": (46.49, -80.99),
+    "BAR": (44.39, -79.69),
+    "PTB": (44.30, -78.32),
+    "OTT": (45.42, -75.70),
+    "KCW": (43.45, -80.49),
+    "GPH": (43.55, -80.25),
+    "TOR": (43.70, -79.42),
+    "OSH": (43.90, -78.86),
+    "KGN": (44.23, -76.49),
+    "LDN": (42.98, -81.25),
+    "BRA": (43.14, -80.26),
+    "HAM": (43.26, -79.87),
+    "STC": (43.16, -79.24),
+    "WSR": (42.31, -83.04),
+}
+# Where each map label sits relative to its dot, so labels in the crowded south do not touch.
+LABEL_POSITIONS = {
+    "TBY": "middle right", "SUD": "middle right", "BAR": "top center", "PTB": "top center",
+    "OTT": "top center", "KCW": "middle left", "GPH": "top center", "TOR": "top right",
+    "OSH": "bottom right", "KGN": "bottom center", "LDN": "bottom center", "BRA": "bottom center",
+    "HAM": "middle left", "STC": "bottom right", "WSR": "bottom center",
 }
 
 
@@ -80,6 +90,6 @@ def for_javascript():
     """The style values the JavaScript files need."""
     return {
         "font": FONT, "text": TEXT, "muted": MUTED, "ow": OW, "odsp": ODSP,
-        "selected": SELECTED, "compare": COMPARE, "grey": GREY, "greyDark": GREY_DARK, "noData": NO_DATA,
+        "selected": SELECTED, "compare": COMPARE, "bivariate": BIVARIATE, "grey": GREY, "greyDark": GREY_DARK, "noData": NO_DATA,
         "fade": FADE, "measures": MEASURES,
     }

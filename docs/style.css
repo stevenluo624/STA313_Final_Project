@@ -1,8 +1,9 @@
-/* Page styles. Colours match style.py: OW blue, ODSP orange, selected black. */
+/* Page styles. Colours match style.py: OW blue, ODSP orange, selected green, second CMA purple. */
 :root {
   --ow: #3a6bb0;
   --odsp: #cf6a2c;
   --grey: #b8b8b8;
+  --selected: #0f8b6c;
   --compare: #8e3fa8;
   --text: #222222;
   --muted: #6b6b6b;
@@ -23,7 +24,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 24px 48px; }
 
 h1 { font-size: 24px; margin: 0 0 4px; }
 h2 { font-size: 16px; margin: 0 0 4px; }
-.subtitle { margin: 0 0 16px; color: var(--muted); }
+.subtitle { margin: 0 0 6px; color: var(--muted); }
+.audience { margin: 0 0 16px; font-size: 13px; max-width: 900px; line-height: 1.4; }
 .caption, .note { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .note { margin: 6px 0 0; }
 
@@ -121,7 +123,7 @@ select {
 .steps .badge { margin-left: auto; }
 
 /* Charts */
-.chart.hex { height: 410px; }
+.chart.map { height: 360px; }
 .chart.scatter { height: 410px; }
 .chart.timelines { height: 430px; }
 .chart.strip { height: 400px; }
@@ -133,6 +135,7 @@ select {
 
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .swatch { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.swatch.dotted { height: 0; background: none; border-top: 2.5px dotted; }
 .legend .dot {
   display: inline-block; width: 10px; height: 10px; border-radius: 50%;
   vertical-align: middle; margin-right: 6px; border: 1.5px solid #000;
@@ -147,6 +150,17 @@ select {
   font-size: 12px;
 }
 .clear[hidden] { display: none; }
+
+/* 1b 2 x 2 legend */
+.map-legend { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.bivariate { border-collapse: collapse; }
+.bivariate th { font-weight: 500; text-align: left; padding: 2px 8px 2px 0; }
+.bivariate td { padding: 2px 10px 2px 0; color: var(--text); white-space: nowrap; }
+.bivariate td i { display: inline-block; width: 16px; height: 16px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+.bivariate td.off { opacity: 0.3; }
+.map-legend .ow { color: var(--ow); }
+.map-legend .odsp { color: var(--odsp); }
+.medians { margin: 4px 0 0; }
 
 /* Enlarged caseload page: covers the whole window, like a separate page */
 .zoom-page {
