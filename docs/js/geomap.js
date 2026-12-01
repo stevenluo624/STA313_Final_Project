@@ -1,4 +1,4 @@
-// 1b Map: one dot per CMA, coloured with a bivariate palette.
+// 1b Map: each CMA's area is filled with a bivariate colour.
 // OW rate -> light to dark blue, ODSP rate -> light to dark orange, mixed into
 // one colour (views/geomap.py). Darker always means more cases per 1,000.
 
@@ -15,7 +15,7 @@ function mapClass(i) {
   return [rateClass("ow", "ow_rate", i), rateClass("odsp", "odsp_rate", i)];
 }
 
-// Colour of a dot. With one program chosen, only that program's ramp is used.
+// Colour of a CMA's area. With one program chosen, only that program's ramp is used.
 function mapColour([ow, odsp]) {
   const M = APP.geomap;
   if (state.program === "ow") return ow === null ? STYLE.noData : M.owRamp[ow];
@@ -23,31 +23,53 @@ function mapColour([ow, odsp]) {
   return ow === null || odsp === null ? STYLE.noData : M.palette[ow][odsp];
 }
 
-function mapTrace(ids, geo, classes) {
-  const M = APP.geomap;
+// The CMA areas, filled with their colours. A choropleth colours areas by a
+// number (z), so each area gets its own position k in a colour scale that
+// lists the colours in the same order.
+function mapAreas(ids, geo, classes) {
   const inPair = (i) => i === state.selected || i === state.compare;
+  const colours = ids.map((i) => mapColour(classes[i]));
+  const last = Math.max(ids.length - 1, 1);
   return {
-    type: "scattergeo",
+    type: "choropleth",
     geo,
-    mode: "markers+text",
-    lat: ids.map((i) => M.lat[i]),
-    lon: ids.map((i) => M.lon[i]),
-    text: ids.map((i) => (inPair(i) ? `<b>${cmaName(i)}</b>` : APP.cmas[i].abbr)),
-    textposition: ids.map((i) => M.labelPosition[i]),
-    textfont: { size: 11, color: ids.map((i) => (inPair(i) ? pairColour(i) : STYLE.text)) },
+    geojson: APP.geomap.outlines,
+    featureidkey: "properties.cma_code",
+    locations: ids.map((i) => APP.cmas[i].code),
+    z: ids.map((_, k) => k),
+    zmin: 0,
+    zmax: last,
+    colorscale: colours.length === 1 ? [[0, colours[0]], [1, colours[0]]] : colours.map((c, k) => [k / last, c]),
+    showscale: false,
     marker: {
-      size: ids.map((i) => (inPair(i) ? 20 : 17)),
-      color: ids.map((i) => mapColour(classes[i])),
       opacity: ids.map(opacityFor),
       line: {
-        // A thin grey edge keeps the palest (low OW, low ODSP) dots visible on the beige land.
+        // A thin grey edge keeps the palest (low OW, low ODSP) areas visible on the beige land.
         color: ids.map((i) => (inPair(i) ? pairColour(i) : STYLE.greyDark)),
-        width: ids.map((i) => (inPair(i) ? 3.5 : 1)),
+        width: ids.map((i) => (inPair(i) ? 3 : 0.8)),
       },
     },
     customdata: ids,
     hovertext: ids.map((i) => APP.tooltip[state.t][i]),
     hovertemplate: "%{hovertext}<extra></extra>",
+  };
+}
+
+// The CMA labels, next to each area.
+function mapLabels(ids, geo) {
+  const M = APP.geomap;
+  const inPair = (i) => i === state.selected || i === state.compare;
+  return {
+    type: "scattergeo",
+    geo,
+    mode: "text",
+    lat: ids.map((i) => M.lat[i]),
+    lon: ids.map((i) => M.lon[i]),
+    text: ids.map((i) => (inPair(i) ? `<b>${cmaName(i)}</b>` : APP.cmas[i].abbr)),
+    textposition: ids.map((i) => M.labelPosition[i]),
+    // The white halo keeps labels readable on top of dark areas.
+    textfont: { size: 11, color: ids.map((i) => (inPair(i) ? pairColour(i) : STYLE.text)), shadow: "auto" },
+    hoverinfo: "skip",
   };
 }
 
@@ -57,7 +79,12 @@ function drawGeomap() {
   const classes = ids.map(mapClass);
   const mainIds = ids.filter((i) => !APP.geomap.inset[i]);
   const insetIds = ids.filter((i) => APP.geomap.inset[i]);
-  const data = [mapTrace(mainIds, "geo", classes), mapTrace(insetIds, "geo2", classes)];
+  const data = [
+    mapAreas(mainIds, "geo", classes),
+    mapAreas(insetIds, "geo2", classes),
+    mapLabels(mainIds, "geo"),
+    mapLabels(insetIds, "geo2"),
+  ];
   if (classes.every(([ow, odsp]) => ow === null && odsp === null)) {
     figure.layout.annotations.push({ ...noDataNote(`No population data for ${APP.periods[state.t]} yet`), y: 0.1 });
   }

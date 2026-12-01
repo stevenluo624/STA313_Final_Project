@@ -37,6 +37,9 @@ for t in 17100148 34100133 11100009 14100461; do
   curl -L -o data/external/$t/$t.zip "https://www150.statcan.gc.ca/n1/tbl/csv/${t}-eng.zip"
   unzip -o data/external/$t/$t.zip -d data/external/$t && rm data/external/$t/$t.zip
 done
+# CMA outlines for the map: download lcma000b21a_e.zip (2021 Census, CMAs, cartographic
+# boundary file, shapefile) from Statistics Canada's boundary files page in a browser
+# and save it as data/external/boundaries/lcma000b21a_e.zip
 python data_pipeline.py && python app.py
 ```
 
@@ -51,4 +54,5 @@ Deploy from a branch → `main` / `/docs` → Save**. The page appears at
 - OW and ODSP case counts by CMA: [mjmoon/sta313-project-datasets](https://github.com/mjmoon/sta313-project-datasets) (ONT-SA)
 - Statistics Canada 17-10-0148-01 (population), 34-10-0133-01 (CMHC average rent, 2 bedroom),
   11-10-0009-01 (median total income, all families), 14-10-0461-01 (unemployment rate)
+- Map outlines: Statistics Canada 2021 Census cartographic boundary file for CMAs (lcma000b21a_e), simplified
 - Ottawa–Gatineau uses the Ontario part only. Annual values are repeated across the four quarters.

@@ -1,23 +1,27 @@
 """1b Map: Python side.
 
-A geographic map of southern Ontario with one dot per CMA. Thunder Bay is far
-to the north west, so it has a small inset map of its own.
+A geographic map of southern Ontario where each CMA's area is filled with its
+colour. Thunder Bay is far to the north west, so it has a small inset map of its own.
 
 Bivariate colour: each CMA's OW rate is low, mid or high (light to dark blue),
-and so is its ODSP rate (light to dark orange). The dot's colour mixes the two
+and so is its ODSP rate (light to dark orange). The area's colour mixes the two
 shades, so darker always means more cases. Low / mid / high are thirds of all
 CMA-quarter rates since 2003, fixed over time, so colours change as rates change.
 
-Python stores the dot positions, the class breaks, the 3 x 3 mixed colours and
-the static figure (the two map areas).
-docs/js/geomap.js colours the dots for the current quarter and draws the legend.
-The map outlines come from docs/js/topojson/ (Plotly's North America file), so
-the page needs no map server.
+Python stores the CMA outlines (data/clean/cma_boundaries.geojson, made by
+data_pipeline.py), the label positions, the class breaks, the 3 x 3 mixed colours
+and the static figure (the two map areas).
+docs/js/geomap.js colours the areas for the current quarter and draws the legend.
+The background map (land, lakes, borders) comes from Plotly's North America file,
+so the page needs no map server.
 """
+
+import json
 
 import plotly.graph_objects as go
 
 import style
+from data_pipeline import BOUNDARY_FILE
 
 INSET = ["TBY"]  # CMAs drawn in the inset map, not in the main map
 
@@ -75,6 +79,8 @@ def prepare(df, cmas):
         "palette": [[mix(ow, odsp) for odsp in style.ODSP_RAMP] for ow in style.OW_RAMP],
         "owRamp": style.OW_RAMP,    # used alone when only Ontario Works is shown
         "odspRamp": style.ODSP_RAMP,  # used alone when only ODSP is shown
+        "outlines": json.loads(BOUNDARY_FILE.read_text(encoding="utf-8")),  # feature property: cma_code
+        # Labels sit next to each CMA's centre.
         "lat": [style.CMA_CENTRES[a][0] for a in abbrs],
         "lon": [style.CMA_CENTRES[a][1] for a in abbrs],
         "labelPosition": [style.LABEL_POSITIONS[a] for a in abbrs],

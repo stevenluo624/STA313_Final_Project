@@ -3,9 +3,14 @@
 Output: one row per CMA per quarter (15 CMAs x 93 quarters, 2003 Q1 to 2026 Q1),
 saved to data/clean/cma_quarter.csv. The app only reads that small file.
 
+It also cuts the 15 CMA outlines for the map (1b) out of Statistics Canada's
+2021 CMA boundary file and saves them to data/clean/cma_boundaries.geojson.
+
 Run it again whenever the raw files change:
     python data_pipeline.py
 """
+
+import json
 
 from pathlib import Path
 
@@ -14,6 +19,8 @@ import pandas as pd
 RAW = Path("data/raw")            # OW / ODSP files from mjmoon/sta313-project-datasets
 EXTERNAL = Path("data/external")  # Statistics Canada tables (one folder per table)
 CLEAN_FILE = Path("data/clean/cma_quarter.csv")
+BOUNDARY_ZIP = EXTERNAL / "boundaries" / "lcma000b21a_e.zip"  # 2021 CMA cartographic boundary file
+BOUNDARY_FILE = Path("data/clean/cma_boundaries.geojson")
 
 # The 15 CMAs. Each StatCan table spells the CMA names a little differently,
 # so we list the exact GEO label used in each table.
@@ -149,6 +156,26 @@ def build_table():
     return df[columns]
 
 
+def build_boundaries():
+    """Outlines of the 15 CMAs as GeoJSON (longitude / latitude), for the map."""
+    import geopandas  # only needed here, to read the shapefile
+
+    shapes = geopandas.read_file(f"zip://{BOUNDARY_ZIP}")
+    # CMAPUID = province code (35 = Ontario) + CMA code. For Ottawa - Gatineau,
+    # 35505 is the Ontario part only, which matches the OW and ODSP counts.
+    shapes = shapes[shapes["CMAPUID"].isin([f"35{code}" for code in CMAS["cma_code"]])]
+    assert len(shapes) == len(CMAS), "some CMAs are missing from the boundary file"
+    shapes = shapes.to_crs(epsg=4326)
+    # Simplify to about 500 m detail: plenty for a map this size, and a much smaller file.
+    # Coordinates rounded to 0.001 degrees (about 100 m) keep the file small.
+    shapes["geometry"] = shapes.simplify(0.005, preserve_topology=True).set_precision(0.001)
+    shapes["cma_code"] = shapes["CMAPUID"].str[2:].astype(int)
+    geojson = json.loads(shapes[["cma_code", "geometry"]].to_json())
+    for feature in geojson["features"]:
+        feature.pop("id", None)
+    return geojson
+
+
 def load_clean():
     """Used by the app: read the cleaned table."""
     return pd.read_csv(CLEAN_FILE)
@@ -171,3 +198,5 @@ if __name__ == "__main__":
     CLEAN_FILE.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(CLEAN_FILE, index=False)
     print(f"Wrote {CLEAN_FILE}: {len(table)} rows")
+    BOUNDARY_FILE.write_text(json.dumps(build_boundaries(), separators=(",", ":")), encoding="utf-8")
+    print(f"Wrote {BOUNDARY_FILE}")
