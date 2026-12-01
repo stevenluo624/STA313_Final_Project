@@ -89,6 +89,7 @@
         <span><i class="swatch" style="background:var(--ow)"></i>OW, selected CMA</span>
         <span><i class="swatch" style="background:var(--odsp)"></i>ODSP, selected CMA</span>
         <span><i class="swatch" style="background:#000"></i>selected CMA</span>
+        <span><i class="swatch" style="background:var(--compare)"></i>second CMA</span>
         <span><i class="swatch" style="background:var(--grey)"></i>average of 15 CMAs</span>
       </div>
     </section>
@@ -108,6 +109,22 @@
     </section>
   </div>
 </main>
+
+<!-- Enlarged caseload chart (opens from the "Caseload" label in 1d; address #caseload) -->
+<div id="caseload-page" class="zoom-page" hidden>
+  <div class="zoom-inner">
+    <button id="zoom-back" class="back">← Back to overview</button>
+    <h2>How have caseloads changed? (<span id="zoom-who"></span>)</h2>
+    <p class="caption">OW and ODSP cases per 1,000 residents, indexed so 2003 = 100, against the average of all 15 CMAs (grey).
+      When two CMAs are selected, each has its own panel on the same scale. Hover any line for exact values.</p>
+    <div id="caseload-zoom" class="chart zoom"></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--ow)"></i>OW</span>
+      <span><i class="swatch" style="background:var(--odsp)"></i>ODSP</span>
+      <span><i class="swatch" style="background:var(--grey)"></i>average of 15 CMAs</span>
+    </div>
+  </div>
+</div>
 
 <script src="js/plotly.min.js"></script>
 <script src="data/app_data.js"></script>

@@ -13,6 +13,7 @@ GRID = "#ececec"
 OW = "#3a6bb0"        # Ontario Works: blue
 ODSP = "#cf6a2c"      # ODSP: orange
 SELECTED = "#000000"  # selected CMA outline / line
+COMPARE = "#8e3fa8"   # second CMA (purple), so the pair is easy to tell apart
 GREY = "#b8b8b8"      # other CMAs, 15-CMA average
 GREY_DARK = "#8c8c8c"
 NO_DATA = "#e4e4e4"   # hexagon fill when a value is missing
@@ -79,6 +80,6 @@ def for_javascript():
     """The style values the JavaScript files need."""
     return {
         "font": FONT, "text": TEXT, "muted": MUTED, "ow": OW, "odsp": ODSP,
-        "selected": SELECTED, "grey": GREY, "greyDark": GREY_DARK, "noData": NO_DATA,
+        "selected": SELECTED, "compare": COMPARE, "grey": GREY, "greyDark": GREY_DARK, "noData": NO_DATA,
         "fade": FADE, "measures": MEASURES,
     }

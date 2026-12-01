@@ -4,7 +4,8 @@ Python computes:
 - the indexed series (2003 = 100) for caseloads, rent and income,
 - the average of the 15 CMAs for each row (the grey lines),
 - the static figure: four rows on one time axis, recession and COVID bands,
-- the small "drag to set period" brush figure under the timelines (2c).
+- the small "drag to set period" brush figure under the timelines (2c),
+- the enlarged caseload chart that opens when the "Caseload" label is clicked.
 docs/js/timelines.js draws the lines for the selected (and second) CMA.
 """
 
@@ -15,7 +16,10 @@ import style
 from data_pipeline import grid
 
 INDEXED = ["ow_rate", "odsp_rate", "rent", "income"]
-ROW_LABELS = ["Caseload<br>(index)", "Average rent<br>(index)", "Median family<br>income (index)", "Unemployment<br>rate (%)"]
+# The caseload label is clickable (it opens the enlarged caseload chart), so it
+# carries a small hint underneath.
+CASELOAD_LABEL = f"Caseload<br>(index)<br><span style='font-size:10px;color:{style.MUTED}'>↗ click to enlarge</span>"
+ROW_LABELS = [CASELOAD_LABEL, "Average rent<br>(index)", "Median family<br>income (index)", "Unemployment<br>rate (%)"]
 X_RANGE = [2002.8, 2026.4]
 X_TICKS = [2003, 2008, 2013, 2018, 2023]
 
@@ -53,6 +57,8 @@ def base_figure():
              align="left", showarrow=False, font=dict(size=12, color=style.TEXT))
         for i, text in enumerate(ROW_LABELS)
     ]
+    # captureevents lets JavaScript hear clicks on this label (plotly_clickannotation).
+    row_labels[0].update(name="caseload-label", captureevents=True)
     fig.update_layout(
         **style.base_layout(),
         margin=dict(l=120, r=50, t=22, b=30),
@@ -63,6 +69,25 @@ def base_figure():
     fig.update_xaxes(range=X_RANGE, tickvals=X_TICKS, showgrid=False, zeroline=False, fixedrange=True,
                      linecolor="#cccccc", tickfont=dict(size=11, color=style.MUTED))
     fig.update_yaxes(showgrid=False, zeroline=False, fixedrange=True, tickfont=dict(size=10, color=style.MUTED))
+    return fig
+
+
+def zoom_figure():
+    """The enlarged caseload chart: one panel per CMA (the second panel is
+    only used when two CMAs are selected), with gridlines for reading values."""
+    fig = make_subplots(rows=2, cols=1, vertical_spacing=0.12)
+    shapes, labels = band_shapes()
+    fig.update_layout(
+        **style.base_layout(),
+        margin=dict(l=60, r=80, t=30, b=40),
+        shapes=shapes,
+        annotations=labels,
+        hovermode="closest",
+    )
+    fig.update_xaxes(range=X_RANGE, dtick=1, tickvals=list(range(2003, 2027)), showgrid=True, gridcolor=style.GRID,
+                     zeroline=False, fixedrange=True, linecolor="#cccccc", tickfont=dict(size=11, color=style.MUTED))
+    fig.update_yaxes(showgrid=True, gridcolor=style.GRID, zeroline=False, fixedrange=True,
+                     tickfont=dict(size=11, color=style.MUTED), title=dict(text="Index (2003 = 100)", font=dict(size=12)))
     return fig
 
 
@@ -96,4 +121,5 @@ def prepare(df, time_x):
         | {"unemployment": average_of_cmas(df, "unemployment")},
         "figure": base_figure().to_plotly_json(),
         "brushFigure": brush_figure(time_x).to_plotly_json(),
+        "zoomFigure": zoom_figure().to_plotly_json(),
     }

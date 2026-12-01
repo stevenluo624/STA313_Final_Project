@@ -22,6 +22,12 @@ function emptyTrace(panel, mode) {
   return { x: [], y: [], mode: mode, xaxis: panel.xaxis, yaxis: panel.yaxis, hoverinfo: "skip" };
 }
 
+// Once two CMAs are chosen (2b), 1c shows only that pair; the other 13 are hidden.
+// They come back when the second CMA is removed (Reset, Clear selection, or a click).
+function shownInScatter(i) {
+  return state.compare === null || i === state.selected || i === state.compare;
+}
+
 // The few CMAs that get a text label: selected, second CMA, and the extremes on each axis.
 function labelledCmas(xs, ys) {
   const have = [...Array(N_CMAS).keys()].filter((i) => xs[i] !== null && ys[i] !== null);
@@ -29,15 +35,20 @@ function labelledCmas(xs, ys) {
   const byX = [...have].sort((a, b) => xs[a] - xs[b]);
   const byY = [...have].sort((a, b) => ys[a] - ys[b]);
   const labels = {};
-  [byX[0], byX[byX.length - 1], byY[0], byY[byY.length - 1]].forEach((i) => { labels[i] = APP.cmas[i].abbr; });
-  if (state.compare !== null) labels[state.compare] = cmaName(state.compare);
+  if (state.compare === null) {
+    [byX[0], byX[byX.length - 1], byY[0], byY[byY.length - 1]].forEach((i) => { labels[i] = APP.cmas[i].abbr; });
+  }
+  if (state.compare !== null) labels[state.compare] = `<b>${cmaName(state.compare)}</b>`;
   if (state.selected !== null) labels[state.selected] = `<b>${cmaName(state.selected)}</b>`;
   return labels;
 }
 
-function textTrace(panel, xs, ys, labels) {
+// Text labels. The pair's names take the pair colours (black / purple).
+// `above` puts labels above the point (used for the brush arrows).
+function textTrace(panel, xs, ys, labels, above = false) {
   const ids = Object.keys(labels).map(Number);
   const maxX = Math.max(...ids.map((i) => xs[i]));
+  const inPair = (i) => i === state.selected || i === state.compare;
   return {
     ...emptyTrace(panel, "markers+text"),
     marker: { size: 12, opacity: 0 }, // invisible, but pushes the label clear of the dot
@@ -45,8 +56,8 @@ function textTrace(panel, xs, ys, labels) {
     y: ids.map((i) => ys[i]),
     text: ids.map((i) => labels[i]),
     // Labels sit to the right of the dot, except for the right-most dot.
-    textposition: ids.map((i) => (xs[i] === maxX ? "middle left" : "middle right")),
-    textfont: { size: 11, color: STYLE.text },
+    textposition: ids.map((i) => (above ? "top center" : xs[i] === maxX ? "middle left" : "middle right")),
+    textfont: { size: 11, color: ids.map((i) => (inPair(i) ? pairColour(i) : STYLE.text)) },
     opacity: 1,
   };
 }
@@ -112,11 +123,12 @@ function drawPanel(panel, data, layout) {
         showarrow: false, yshift: 10, font: { size: 10, color: STYLE.muted } });
     }
 
-    // One dot per CMA. The selected CMA gets a thick black outline.
+    // One dot per CMA. The pair gets thick outlines: black (selected) and purple (second CMA).
     const ids = [...Array(N_CMAS).keys()];
     traces.dots = {
       ...emptyTrace(panel, "markers"),
-      x: xs, y: ys,
+      x: xs.map((x, i) => (shownInScatter(i) ? x : null)),
+      y: ys.map((y, i) => (shownInScatter(i) ? y : null)),
       customdata: ids,
       hovertext: APP.tooltip[t],
       hovertemplate: "%{hovertext}<extra></extra>",
@@ -124,20 +136,11 @@ function drawPanel(panel, data, layout) {
         color: panel.colour, size: 11,
         opacity: ids.map(opacityFor),
         line: {
-          color: ids.map((i) => (i === state.selected ? STYLE.selected : "white")),
-          width: ids.map((i) => (i === state.selected ? 2.5 : 1)),
+          color: ids.map((i) => (i === state.selected || i === state.compare ? pairColour(i) : "white")),
+          width: ids.map((i) => (i === state.selected || i === state.compare ? 2.5 : 1)),
         },
       },
     };
-    // Markers cannot have dashed outlines, so the second CMA gets a dashed ring shape.
-    const c = state.compare;
-    if (c !== null && xs[c] !== null && ys[c] !== null) {
-      layout.shapes.push({
-        type: "circle", xref: panel.xaxis, yref: panel.yaxis, xsizemode: "pixel", ysizemode: "pixel",
-        xanchor: xs[c], yanchor: ys[c], x0: -9, x1: 9, y0: -9, y1: 9,
-        line: { color: STYLE.selected, width: 2, dash: "dot" }, opacity: opacityFor(c),
-      });
-    }
     traces.text = textTrace(panel, xs, ys, labelledCmas(xs, ys));
 
     if (xs.every((v) => v === null) || ys.every((v) => v === null)) {
@@ -155,12 +158,12 @@ function drawArrows(panel, traces, layout) {
   for (let i = 0; i < N_CMAS; i++) {
     const x0 = value(state.measure, t0, i), y0 = value(panel.column, t0, i);
     const x1 = value(state.measure, t1, i), y1 = value(panel.column, t1, i);
-    if ([x0, y0, x1, y1].includes(null)) continue;
+    if ([x0, y0, x1, y1].includes(null) || !shownInScatter(i)) continue;
     const highlighted = i === state.selected || i === state.compare;
     layout.annotations.push({
       x: x1, y: y1, ax: x0, ay: y0, xref: panel.xaxis, yref: panel.yaxis, axref: panel.xaxis, ayref: panel.yaxis,
       showarrow: true, text: "", arrowhead: 2, arrowsize: 1, arrowwidth: highlighted ? 2.5 : 1.5,
-      arrowcolor: highlighted ? STYLE.selected : panel.colour, opacity: opacityFor(i),
+      arrowcolor: highlighted ? pairColour(i) : panel.colour, opacity: opacityFor(i),
     });
     ends.x.push(x1); ends.y.push(y1); ends.ids.push(i);
   }
@@ -171,11 +174,12 @@ function drawArrows(panel, traces, layout) {
     marker: { size: 14, opacity: 0 },
   };
   const labels = {};
-  if (state.compare !== null) labels[state.compare] = cmaName(state.compare);
+  if (state.compare !== null) labels[state.compare] = `<b>${cmaName(state.compare)}</b>`;
   if (state.selected !== null) labels[state.selected] = `<b>${cmaName(state.selected)}</b>`;
   const xs = [], ys = [];
   for (let i = 0; i < N_CMAS; i++) { xs.push(value(state.measure, t1, i)); ys.push(value(panel.column, t1, i)); }
-  traces.text = textTrace(panel, xs, ys, Object.fromEntries(Object.entries(labels).filter(([i]) => xs[i] !== null && ys[i] !== null)));
+  const shown = Object.fromEntries(Object.entries(labels).filter(([i]) => xs[i] !== null && ys[i] !== null));
+  traces.text = textTrace(panel, xs, ys, shown, true); // above the arrow head, so it doesn't cover it
 }
 
 function drawScatter(options = {}) {
@@ -224,7 +228,7 @@ function glideDots(data, layout) {
   const [oldLow, oldHigh] = APP.scatter.xRange[previousMeasure];
   const [newLow, newHigh] = APP.scatter.xRange[state.measure];
   const rescale = (v) => (v === null ? null : newLow + ((v - oldLow) / (oldHigh - oldLow)) * (newHigh - newLow));
-  const oldX = APP.values[previousMeasure][state.t].map(rescale);
+  const oldX = APP.values[previousMeasure][state.t].map((v, i) => (shownInScatter(i) ? rescale(v) : null));
 
   // Only the dots are shown during the glide; labels, trails and trend lines appear when it ends.
   const start = data.map((trace, k) => (DOT_TRACES.includes(k) && trace.x.length ? { ...trace, x: oldX } : { ...trace, x: [], y: [] }));

@@ -1,6 +1,6 @@
 // 1e Strip plot: each row places the 15 CMAs from lowest (left) to highest
 // (right) on one measure, for the chosen quarter. The selected CMA is joined
-// across rows (solid black); the second CMA is joined with a dashed line.
+// across rows in black; the second CMA is joined in purple.
 
 function rowIsShown(column) {
   if (column === "ow_rate") return showOW();
@@ -17,7 +17,7 @@ function rowPosition(column, v) {
 }
 
 // The profile of one CMA: one point per row, joined top to bottom.
-function profileTrace(i, dash) {
+function profileTrace(i) {
   const rows = APP.strip.rows;
   const x = [], y = [], text = [];
   rows.forEach(({ column }, r) => {
@@ -27,12 +27,12 @@ function profileTrace(i, dash) {
     y.push(rows.length - 1 - r);
     text.push(formatValue(column, v));
   });
-  const solid = dash === "solid";
+  const colour = pairColour(i); // black for the selected CMA, purple for the second
   return {
-    x: x, y: y, mode: "lines+markers+text", text: solid ? text : [],
-    textposition: "top right", textfont: { size: 11, color: STYLE.text },
-    line: { color: STYLE.selected, width: solid ? 2 : 1.5, dash: dash },
-    marker: { size: 12, color: solid ? STYLE.selected : "white", line: { color: STYLE.selected, width: 2 } },
+    x: x, y: y, mode: "lines+markers+text", text: i === state.selected ? text : [],
+    textposition: "top right", textfont: { size: 11, color: colour },
+    line: { color: colour, width: 2 },
+    marker: { size: 12, color: colour, line: { color: "white", width: 1 } },
     opacity: opacityFor(i),
     customdata: x.map(() => i),
     hovertext: x.map(() => APP.tooltip[state.t][i]),
@@ -84,8 +84,8 @@ function drawStrip() {
     hovertext: dots.customdata.map((i) => APP.tooltip[state.t][i]),
     hovertemplate: "%{hovertext}<extra></extra>",
   }];
-  if (state.compare !== null) data.push(profileTrace(state.compare, "dash"));
-  if (state.selected !== null) data.push(profileTrace(state.selected, "solid"));
+  if (state.compare !== null) data.push(profileTrace(state.compare));
+  if (state.selected !== null) data.push(profileTrace(state.selected));
 
   plot("strip", data, layout);
 }

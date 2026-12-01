@@ -20,16 +20,16 @@ function drawControls() {
   document.querySelectorAll(".selected-name").forEach((el) => { el.textContent = name; });
   document.getElementById("clear-selection").hidden = state.selected === null && state.compare === null;
 
-  // Strip plot legend: says who is solid and who is dashed.
+  // Strip plot legend: says who is black and who is purple.
   const solid = state.selected === null
     ? "click any CMA to select it"
     : `${cmaName(state.selected)} (selected)`;
-  const dashed = state.compare === null
-    ? "second CMA appears here as a dashed profile once clicked"
+  const second = state.compare === null
+    ? "second CMA appears here as a purple profile once clicked"
     : `${cmaName(state.compare)} (second CMA)`;
   document.getElementById("strip-legend").innerHTML =
     `<span><i class="dot" style="background:#000"></i>${solid}</span>` +
-    `<span><i class="dot" style="background:#fff"></i><i class="dash"></i>${dashed}</span>`;
+    `<span><i class="dot" style="background:var(--compare);border-color:var(--compare)"></i>${second}</span>`;
 }
 
 function stopPlaying() {
@@ -68,7 +68,7 @@ function setUpControls() {
     stopPlaying();
     clearBrush();
     // Back to the default filters, with no CMA selected, so the next two
-    // clicks pick a new pair (first = solid, second = dashed).
+    // clicks pick a new pair (first = black, second = purple).
     setState({ ...DEFAULTS, selected: null, compare: null });
   });
   document.getElementById("clear-selection").addEventListener("click", () => {
@@ -79,3 +79,4 @@ function setUpControls() {
 setUpControls();
 setUpBrush();
 drawAll({});
+setUpCaseloadZoom();

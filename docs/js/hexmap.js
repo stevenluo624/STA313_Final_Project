@@ -9,12 +9,12 @@ function hexHalf(points, fill, opacity) {
   };
 }
 
-// Black outline around a hexagon: solid for the selected CMA, dashed for the second.
-function hexOutline(i, dash) {
+// Outline around a hexagon: black for the selected CMA, purple for the second.
+function hexOutline(i) {
   const outline = i === null ? { x: [], y: [] } : APP.hexmap.shapes[i].outline;
   return {
     x: outline.x, y: outline.y, mode: "lines", hoverinfo: "skip",
-    line: { color: STYLE.selected, width: 3, dash: dash },
+    line: { color: i === null ? STYLE.selected : pairColour(i), width: 3 },
     opacity: i === null ? 1 : opacityFor(i),
   };
 }
@@ -37,8 +37,8 @@ function drawHexmap() {
     traces.push(hexHalf(H.shapes[i].left, left, opacityFor(i)));
     traces.push(hexHalf(H.shapes[i].right, right, opacityFor(i)));
   }
-  traces.push(hexOutline(state.compare, "dash"));
-  traces.push(hexOutline(state.selected, "solid"));
+  traces.push(hexOutline(state.compare));
+  traces.push(hexOutline(state.selected));
 
   // Abbreviation labels. Invisible markers at each centre catch hover and clicks,
   // and carry the shared tooltip text.

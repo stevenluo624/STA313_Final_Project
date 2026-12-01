@@ -14,7 +14,7 @@ const DEFAULTS = {
   measure: "rent",       // x axis of the scatterplots
   t: APP.defaultT,       // quarter index (0 = 2003 Q1)
   selected: APP.defaultCma, // index of the selected CMA (solid black), or null
-  compare: null,         // index of the second CMA (dashed), or null
+  compare: null,         // index of the second CMA (purple), or null
   hovered: null,         // index of the CMA under the mouse, or null
   brush: null,           // [startT, endT] when a period is brushed on the timeline
 };
@@ -39,6 +39,11 @@ function opacityFor(i) {
 }
 
 function cmaName(i) { return i === null ? "" : APP.cmas[i].name; }
+
+// The pair's colours, used in every view: selected CMA black, second CMA purple.
+function pairColour(i) {
+  return i === state.compare ? STYLE.compare : STYLE.selected;
+}
 
 // Deep copy of a figure prepared in Python, so each redraw starts clean.
 function copyFigure(figure) {
@@ -87,6 +92,7 @@ function drawAll(options) {
   drawHexmap();
   drawScatter(options);
   drawTimelines();
+  drawCaseloadZoom(); // only draws while the enlarged caseload page is open
   drawStrip();
 }
 
@@ -99,8 +105,8 @@ function cmaFromEvent(event) {
   return Number(point.customdata);
 }
 
-// Click to compare (2b): the first click selects a CMA (solid black), a click
-// on another CMA adds it as the second CMA (dashed). Clicking the second CMA
+// Click to compare (2b): the first click selects a CMA (black), a click
+// on another CMA adds it as the second CMA (purple). Clicking the second CMA
 // again removes it; "Clear selection" removes both.
 function clickCma(i) {
   if (state.selected === null) setState({ selected: i });
