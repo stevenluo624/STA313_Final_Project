@@ -67,7 +67,9 @@ function setUpControls() {
   document.getElementById("reset").addEventListener("click", () => {
     stopPlaying();
     clearBrush();
-    setState({ ...DEFAULTS });
+    // Back to the default filters, with no CMA selected, so the next two
+    // clicks pick a new pair (first = solid, second = dashed).
+    setState({ ...DEFAULTS, selected: null, compare: null });
   });
   document.getElementById("clear-selection").addEventListener("click", () => {
     setState({ selected: null, compare: null });
