@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where is social assistance pressure highest in Ontario?</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Where is social assistance pressure highest in Ontario?</h1>
+    <p class="subtitle">Ontario Works (OW) and Ontario Disability Support Program (ODSP) cases per 1,000 residents
+      in 15 census metropolitan areas (CMAs), against rent, income and unemployment, 2003 to 2025</p>
+    <p class="audience"><b>Prepared for:</b> the Ontario Ministry of Children, Community and Social Services (MCCSS),
+      which runs ODSP and funds OW.</p>
+  </header>
+
+  <section class="panel controls">
+    <div class="control-row">
+      <div class="control">
+        <div class="control-label">PROGRAM</div>
+        <div class="program-buttons">
+          <button data-program="ow" class="program ow">Ontario Works</button>
+          <button data-program="odsp" class="program odsp">ODSP</button>
+          <button data-program="both" class="program both active">Both</button>
+        </div>
+      </div>
+      <div class="control">
+        <div class="control-label">ECONOMIC MEASURE</div>
+        <select id="measure"></select>
+      </div>
+      <div class="control time">
+        <div class="control-label">PLAY THE TIMELINE</div>
+        <div class="time-row">
+          <button id="play" class="play" title="Play through time">▶</button>
+          <div class="slider-box">
+            <input id="quarter" type="range" min="0" step="1">
+            <div class="slider-ends"><span>2003</span><span>2025</span></div>
+          </div>
+          <span id="period-label" class="period-label"></span>
+        </div>
+      </div>
+      <button id="reset" class="reset">↺ Reset</button>
+    </div>
+    <ol class="steps">
+      <li><span>1</span><b>Filter:</b> program, measure, quarter</li>
+      <li><span>2</span><b>Select:</b> click a CMA</li>
+      <li><span>3</span><b>Compare:</b> click a second CMA</li>
+      <li><span>4</span><b>Change:</b> drag the period bar under 1d</li>
+      <li class="badge">1a</li>
+    </ol>
+  </section>
+
+  <div class="row top">
+    <section class="panel">
+      <div class="badge corner">1b</div>
+      <h2>Where are case rates highest?</h2>
+      <p class="caption">Blue shows the OW rate and orange the ODSP rate; darker means more cases per 1,000 residents.
+        Thunder Bay is in the inset.</p>
+      <div class="map-stack">
+        <div id="geomap-base" class="chart map"></div>
+        <div id="geomap" class="chart map"></div>
+      </div>
+      <div id="map-legend" class="map-legend"></div>
+    </section>
+
+    <section class="panel">
+      <div class="badge corner">1c</div>
+      <h2>Do CMAs with higher rent have higher case rates?</h2>
+      <p class="caption" id="scatter-caption">One dot per CMA. Dashed lines mark the median of the 15 CMAs.</p>
+      <div id="scatter" class="chart scatter"></div>
+      <p class="note" id="scatter-note">The grey trail shows the selected CMA in earlier years.</p>
+    </section>
+  </div>
+
+  <div class="row bottom">
+    <section class="panel">
+      <div class="badge corner">1d</div>
+      <h2>How have caseloads, rent, income and jobs moved together?</h2>
+      <p class="caption">Grey lines show the average of the 15 CMAs until you select a CMA.</p>
+      <div id="timelines" class="chart timelines"></div>
+      <div class="brush-row">
+        <span class="brush-label">Drag to set period</span>
+        <div id="brush" class="chart brush"></div>
+      </div>
+      <div class="legend" id="timeline-legend"></div>
+    </section>
+
+    <section class="panel">
+      <div class="badge corner">1e</div>
+      <div class="panel-head">
+        <h2>How does the selected CMA compare with the rest?</h2>
+        <button id="clear-selection" class="clear">✕ Clear</button>
+      </div>
+      <p class="caption">Each row places the 15 CMAs from lowest (left) to highest (right).</p>
+      <div id="strip" class="chart strip"></div>
+      <div class="legend" id="strip-legend"></div>
+    </section>
+  </div>
+</main>
+
+<div id="caseload-page" class="zoom-page" hidden>
+  <div class="zoom-inner">
+    <button id="zoom-back" class="back">← Back</button>
+    <h2>How have caseloads changed? (<span id="zoom-who"></span>)</h2>
+    <p class="caption">Cases per 1,000 residents. Two selected CMAs get one panel each, on the same scale.</p>
+    <div id="caseload-zoom" class="chart zoom"></div>
+    <div class="legend" id="zoom-legend"></div>
+  </div>
+</div>
+
+<script src="js/plotly.min.js"></script>
+<script src="data/app_data.js"></script>
+<script src="data/map_outline.js"></script>
+<script src="js/main.js"></script>
+<script src="js/geomap.js"></script>
+<script src="js/scatter.js"></script>
+<script src="js/timelines.js"></script>
+<script src="js/strip.js"></script>
+<script src="js/controls.js"></script>
+</body>
+</html>
