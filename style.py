@@ -1,4 +1,4 @@
-"""Shared style: colours, fonts, labels and the hex map layout.
+"""Shared style: colours, fonts, labels and the map label positions.
 
 Every view (Python and JavaScript) reads its colours from here, so OW is always
 blue, ODSP is always orange, the selected CMA is always green, and the second CMA is purple.
@@ -17,7 +17,7 @@ SELECTED = "#0f8b6c"  # selected CMA outline / line
 COMPARE = "#8e3fa8"   # second CMA (purple), so the pair is easy to tell apart
 GREY = "#b8b8b8"      # other CMAs, 15-CMA average
 GREY_DARK = "#8c8c8c"
-NO_DATA = "#e4e4e4"   # hexagon fill when a value is missing
+NO_DATA = "#e4e4e4"   # map fill when a value is missing
 BAND = "#f0f0f0"      # recession / COVID bands
 
 FADE = 0.3            # opacity of non-hovered marks while hovering

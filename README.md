@@ -12,10 +12,10 @@ unemployment in 15 Ontario CMAs, 2003 to 2025.
   static site has no Python running.
 
 ```
-data_pipeline.py     raw files -> data/clean/cma_quarter.csv (one row per CMA per quarter)
-style.py             shared colours, fonts, labels, hex map layout
+data_pipeline.py     raw files -> data/clean/ (cma_quarter.csv, cma_boundaries.geojson)
+style.py             shared colours, fonts, labels, map label positions
 views/*.py           per-view preparation (geomap, scatter, timelines, strip, tooltip)
-app.py               entry point: writes docs/data/app_data.js
+app.py               entry point: writes docs/data/app_data.js and docs/data/map_outline.js
 docs/index.html      the page; docs/js/<view>.js draws each view, main.js links them
 ```
 
@@ -24,7 +24,7 @@ docs/index.html      the page; docs/js/<view>.js draws each view, main.js links 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python app.py              # rebuilds docs/data/app_data.js from data/clean/cma_quarter.csv
+python app.py              # rebuilds docs/data/ from data/clean/
 open docs/index.html       # or double-click it
 ```
 
@@ -45,9 +45,13 @@ python data_pipeline.py && python app.py
 
 ## Publish on GitHub Pages
 
-Commit `docs/`, push, then on GitHub: **Settings → Pages → Build and deployment →
-Deploy from a branch → `main` / `/docs` → Save**. The page appears at
-`https://<user>.github.io/<repo>/` after a minute or two.
+A repo admin must turn on Pages: **Settings → Pages → Build and deployment → Deploy from a branch →
+`prototype` / `/docs` → Save**. Use `main` after `prototype` is merged. The page appears at
+`https://stevenluo624.github.io/STA313_Final_Project/` after 1 to 2 minutes.
+
+## Code style
+
+The JavaScript uses Prettier with a line width of 120 (`.prettierrc.json`).
 
 ## Data sources
 
@@ -55,4 +59,5 @@ Deploy from a branch → `main` / `/docs` → Save**. The page appears at
 - Statistics Canada 17-10-0148-01 (population), 34-10-0133-01 (CMHC average rent, 2 bedroom),
   11-10-0009-01 (median total income, all families), 14-10-0461-01 (unemployment rate)
 - Map outlines: Statistics Canada 2021 Census cartographic boundary file for CMAs (lcma000b21a_e), simplified
+- Background map: Plotly's North America outline file (`data/clean/north-america_50m.json`)
 - Ottawa–Gatineau uses the Ontario part only. Annual values are repeated across the four quarters.

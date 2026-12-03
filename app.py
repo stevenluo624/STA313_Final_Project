@@ -63,7 +63,7 @@ if __name__ == "__main__":
     # but browsers block downloads on pages opened straight from disk (file://).
     # Plotly first looks in window.PlotlyGeoAssets, so we hand it the outlines in a
     # plain <script> file, which works both from disk and on GitHub Pages.
-    outline = (DOCS / "js" / "topojson" / "north-america_50m.json").read_text(encoding="utf-8")
+    outline = (Path("data") / "clean" / "north-america_50m.json").read_text(encoding="utf-8")
     outline_js = 'window.PlotlyGeoAssets = { topojson: { "north-america_50m": ' + outline + " } };\n"
     (DOCS / "data" / "map_outline.js").write_text(outline_js, encoding="utf-8")
     print(f"Built {DOCS}/ ({len(js) / 1e6:.1f} MB of data). Open {DOCS}/index.html in a browser.")

@@ -17,7 +17,7 @@ const DEFAULTS = {
 };
 const state = { ...DEFAULTS };
 
-const PLOTLY_CONFIG = { displayModeBar: false, responsive: true, topojsonURL: "js/topojson/" };
+const PLOTLY_CONFIG = { displayModeBar: false, responsive: true };
 
 function measureValue(column, quarter, cma) {
   return APP.values[column][quarter][cma];

@@ -20,7 +20,7 @@ COLUMNS = ["ow_rate", "odsp_rate", "rent", "income", "unemployment"]
 # carries a small hint underneath.
 CASELOAD_LABEL = f"Cases per<br>1,000 residents<br><span style='font-size:10px;color:{style.MUTED}'>↗ enlarge</span>"
 ROW_LABELS = [CASELOAD_LABEL, "Average rent<br>($ per month)", "Median family<br>income ($)", "Unemployment<br>rate (%)"]
-X_RANGE = [2002.8, 2026.4]
+X_RANGE = [2002.8, 2026.1]
 X_TICKS = [2003, 2008, 2013, 2018, 2023]
 
 
