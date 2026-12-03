@@ -1,4 +1,3 @@
-/* Page styles. Colours match style.py: OW blue, ODSP orange, selected green, second CMA purple. */
 :root {
   --ow: #3a6bb0;
   --odsp: #cf6a2c;
@@ -41,7 +40,6 @@ h2 { font-size: 16px; margin: 0 0 4px; }
 .row.top { grid-template-columns: 2fr 3fr; }
 .row.bottom { grid-template-columns: 1fr 1fr; }
 
-/* Small black view labels (1a, 1b, ...) as in the mock */
 .badge {
   display: inline-block;
   background: #111;
@@ -53,7 +51,6 @@ h2 { font-size: 16px; margin: 0 0 4px; }
 }
 .badge.corner { position: absolute; top: -9px; left: 12px; }
 
-/* 1a Controls */
 .control-row { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
 .control-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
 .program-buttons { display: flex; gap: 6px; }
@@ -71,13 +68,22 @@ button { font: inherit; cursor: pointer; }
 .program.active.both { background: #222; border-color: #222; color: white; }
 
 select {
+  appearance: none;
   font: inherit;
-  padding: 6px 8px;
+  color: var(--text);
+  height: 33px;
+  padding: 0 34px 0 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: white;
-  min-width: 250px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b6b6b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  min-width: 270px;
+  cursor: pointer;
 }
+select:hover { border-color: #b5b5b5; }
+
+.program, .reset, .clear, .back, select { transition: border-color 0.15s, background-color 0.15s; }
+.program:hover, .reset:hover, .clear:hover, .back:hover { border-color: #b5b5b5; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--ow); outline-offset: 2px; }
 
 .control.time { flex: 1; min-width: 320px; }
 .time-row { display: flex; align-items: center; gap: 12px; }
@@ -122,14 +128,14 @@ select {
 .steps li b { margin-right: 4px; }
 .steps .badge { margin-left: auto; }
 
-/* Charts */
-.chart.map { height: 360px; }
+.chart.map { aspect-ratio: 1.144; width: 100%; }
+.map-stack { position: relative; }
+.map-stack #geomap { position: absolute; inset: 0; }
 .chart.scatter { height: 410px; }
 .chart.timelines { height: 430px; }
 .chart.strip { height: 400px; }
 
 .brush-row { display: flex; align-items: center; }
-/* 120px wide = the timeline chart's left margin, so the brush lines up with the time axis */
 .brush-label { width: 120px; flex: none; font-size: 11.5px; color: var(--muted); }
 .chart.brush { flex: 1; height: 34px; }
 
@@ -148,10 +154,10 @@ select {
   border-radius: 6px;
   padding: 3px 10px;
   font-size: 12px;
+  white-space: nowrap;
 }
 .clear[hidden] { display: none; }
 
-/* 1b 2 x 2 legend */
 .map-legend { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
 .bivariate { border-collapse: collapse; }
 .bivariate th { font-weight: 500; text-align: left; padding: 2px 8px 2px 0; }
@@ -162,7 +168,6 @@ select {
 .map-legend .odsp { color: var(--odsp); }
 .medians { margin: 4px 0 0; }
 
-/* Enlarged caseload page: covers the whole window, like a separate page */
 .zoom-page {
   position: fixed;
   inset: 0;
@@ -183,6 +188,16 @@ select {
   padding: 6px 14px;
   margin-bottom: 16px;
 }
+@media (max-width: 900px) {
+  main { padding: 16px 16px 32px; }
+  .row.top, .row.bottom { grid-template-columns: minmax(0, 1fr); }
+  .control-row { gap: 16px; }
+  .control.time { flex-basis: 100%; min-width: 0; }
+  select { min-width: 0; max-width: 100%; }
+  .steps { flex-wrap: wrap; gap: 8px 20px; }
+  .steps .badge { margin-left: 0; }
+}
+
 .chart.zoom {
   height: calc(100vh - 210px);
   min-height: 480px;

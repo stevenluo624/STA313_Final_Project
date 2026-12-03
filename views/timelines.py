@@ -18,7 +18,7 @@ from data_pipeline import grid
 COLUMNS = ["ow_rate", "odsp_rate", "rent", "income", "unemployment"]
 # The caseload label is clickable (it opens the enlarged caseload chart), so it
 # carries a small hint underneath.
-CASELOAD_LABEL = f"Cases per<br>1,000 residents<br><span style='font-size:10px;color:{style.MUTED}'>↗ click to enlarge</span>"
+CASELOAD_LABEL = f"Cases per<br>1,000 residents<br><span style='font-size:10px;color:{style.MUTED}'>↗ enlarge</span>"
 ROW_LABELS = [CASELOAD_LABEL, "Average rent<br>($ per month)", "Median family<br>income ($)", "Unemployment<br>rate (%)"]
 X_RANGE = [2002.8, 2026.4]
 X_TICKS = [2003, 2008, 2013, 2018, 2023]

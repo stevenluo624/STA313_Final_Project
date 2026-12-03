@@ -4,66 +4,77 @@ const TIME_ROWS = [
   { column: "unemployment", row: 4, ticks: { tickformat: ".1f", ticksuffix: "%" } },
 ];
 const CASELOAD_TICKS = { tickformat: ".0f" };
+const TIMELINE_PANEL_AXES = [
+  ["x", "y"],
+  ["x", "y5"],
+];
+const ZOOM_PANEL_AXES = [
+  ["x", "y"],
+  ["x2", "y2"],
+];
 
-function withUnit(column, v) {
-  if (v === null || v === undefined) return "no data";
-  if (column === "rent") return "$" + Math.round(v).toLocaleString("en-CA") + " per month";
-  if (column === "income") return "$" + Math.round(v).toLocaleString("en-CA");
-  if (column === "unemployment") return v.toFixed(1) + "%";
-  return v.toFixed(1) + " cases per 1,000";
+function formatWithUnit(column, amount) {
+  if (amount === null || amount === undefined) return "no data";
+  if (column === "rent") return "$" + Math.round(amount).toLocaleString("en-CA") + " per month";
+  if (column === "income") return "$" + Math.round(amount).toLocaleString("en-CA");
+  if (column === "unemployment") return amount.toFixed(1) + "%";
+  return amount.toFixed(1) + " cases per 1,000";
 }
 
-function axisNames(row) {
+function rowAxes(row) {
   return row === 1 ? ["x", "y"] : ["x" + row, "y" + row];
 }
 
-function seriesFor(column, i) {
-  return APP.timelines.series[column].map((quarter) => quarter[i]);
+function cmaSeries(column, cma) {
+  return APP.timelines.series[column].map((quarterValues) => quarterValues[cma]);
 }
 
 function caseloadPrograms() {
   const programs = [];
-  if (showOW()) programs.push(["ow_rate", STYLE.ow, "OW", "solid"]);
-  if (showODSP()) programs.push(["odsp_rate", STYLE.odsp, "ODSP", "dot"]);
+  if (showOW()) programs.push({ column: "ow_rate", colour: STYLE.ow, label: "OW", dash: "solid" });
+  if (showODSP()) programs.push({ column: "odsp_rate", colour: STYLE.odsp, label: "ODSP", dash: "dot" });
   return programs;
 }
 
 function averageLine(column, [xaxis, yaxis], dash = "solid") {
-  const y = APP.timelines.average[column];
+  const averages = APP.timelines.average[column];
+  const solid = dash === "solid";
   return {
     x: APP.timeX,
-    y,
+    y: averages,
     xaxis,
     yaxis,
     mode: "lines",
-    line: { color: dash === "solid" ? STYLE.grey : STYLE.greyDark, width: dash === "solid" ? 1.5 : 2, dash },
-    hovertext: y.map((v, t) => `Average of 15 CMAs, ${APP.periods[t]}: ${withUnit(column, v)}`),
-    hovertemplate: "%{hovertext}<extra></extra>",
+    line: { color: solid ? STYLE.grey : STYLE.greyDark, width: solid ? 1.5 : 2, dash },
+    hovertext: averages.map(
+      (amount, quarter) => `Average of 15 CMAs, ${APP.periods[quarter]}: ${formatWithUnit(column, amount)}`,
+    ),
+    hovertemplate: HOVER_TEMPLATE,
   };
 }
 
-function cmaLine(column, [xaxis, yaxis], i, colour) {
+function cmaLine(column, [xaxis, yaxis], cma, colour) {
   return {
     x: APP.timeX,
-    y: seriesFor(column, i),
+    y: cmaSeries(column, cma),
     xaxis,
     yaxis,
     mode: "lines",
     line: { color: colour, width: 2 },
-    opacity: opacityFor(i),
-    customdata: APP.timeX.map(() => i),
-    hovertext: APP.tooltip.map((quarter) => quarter[i]),
-    hovertemplate: "%{hovertext}<extra></extra>",
+    opacity: opacityFor(cma),
+    customdata: APP.timeX.map(() => cma),
+    hovertext: APP.tooltip.map((quarterValues) => quarterValues[cma]),
+    hovertemplate: HOVER_TEMPLATE,
   };
 }
 
-function endLabel(y, text, colour, [xaxis, yaxis]) {
-  const last = y.map((v, t) => (v === null ? -1 : t)).reduce((a, b) => Math.max(a, b));
+function endLabel(values, text, colour, [xaxis, yaxis]) {
+  const last = values.findLastIndex((amount) => amount !== null);
   if (last < 0) return null;
   return {
     text,
     x: APP.timeX[last],
-    y: y[last],
+    y: values[last],
     xref: xaxis,
     yref: yaxis,
     xanchor: "left",
@@ -74,15 +85,15 @@ function endLabel(y, text, colour, [xaxis, yaxis]) {
 }
 
 function spreadLabels(labels, gap) {
-  labels.sort((a, b) => a.y - b.y);
-  for (let k = 1; k < labels.length; k++) {
-    labels[k].y = Math.max(labels[k].y, labels[k - 1].y + gap);
+  labels.sort((lower, upper) => lower.y - upper.y);
+  for (let index = 1; index < labels.length; index++) {
+    labels[index].y = Math.max(labels[index].y, labels[index - 1].y + gap);
   }
   return labels;
 }
 
 function valueRange(traces) {
-  const values = traces.flatMap((tr) => tr.y).filter((v) => v !== null);
+  const values = traces.flatMap((trace) => trace.y).filter((amount) => amount !== null);
   return values.length ? [Math.min(...values), Math.max(...values)] : null;
 }
 
@@ -91,24 +102,24 @@ function minMaxTicks(traces, ticks) {
   return range ? { tickvals: range, ...ticks } : { tickvals: [] };
 }
 
-function caseloadPanel(axes, i) {
+function caseloadPanel(axes, cma) {
   const traces = [];
   const labels = [];
-  caseloadPrograms().forEach(([column, colour, label, dash]) => {
-    if (i === null) {
+  caseloadPrograms().forEach(({ column, colour, label, dash }) => {
+    if (cma === null) {
       traces.push(averageLine(column, axes, dash));
       labels.push(endLabel(APP.timelines.average[column], label + " avg", STYLE.greyDark, axes));
     } else {
-      traces.push(cmaLine(column, axes, i, colour));
-      labels.push(endLabel(seriesFor(column, i), label, colour, axes));
+      traces.push(cmaLine(column, axes, cma, colour));
+      labels.push(endLabel(cmaSeries(column, cma), label, colour, axes));
     }
   });
-  return { traces, labels: labels.filter((l) => l !== null) };
+  return { traces, labels: labels.filter((label) => label !== null) };
 }
 
-function panelName(i, yaxis, size = 11) {
+function panelNameLabel(cma, yaxis, size = 11) {
   return {
-    text: `<b>${cmaName(i)}</b>`,
+    text: `<b>${cmaName(cma)}</b>`,
     xref: "x domain",
     yref: `${yaxis} domain`,
     x: 0.01,
@@ -116,23 +127,23 @@ function panelName(i, yaxis, size = 11) {
     xanchor: "left",
     yanchor: "top",
     showarrow: false,
-    font: { size, color: pairColour(i) },
+    font: { size, color: pairColour(cma) },
   };
 }
 
 function drawCaseloadPanels(layout, panelAxes, nameSize, compact) {
-  const pair = state.selected !== null && state.compare !== null;
+  const pair = hasPair();
   const cmas = pair ? [state.selected, state.compare] : [state.selected];
-  const panels = cmas.map((i, k) => caseloadPanel(panelAxes[k], i));
-  const traces = panels.flatMap((p) => p.traces);
+  const panels = cmas.map((cma, index) => caseloadPanel(panelAxes[index], cma));
+  const traces = panels.flatMap((panel) => panel.traces);
   const range = valueRange(traces);
   if (range === null) return traces;
-  const pad = (range[1] - range[0]) * 0.05;
-  panels.forEach((panel, k) => {
-    const axis = layout["yaxis" + panelAxes[k][1].slice(1)];
-    axis.range = [range[0] - pad, range[1] + pad];
+  const padding = (range[1] - range[0]) * 0.05;
+  panels.forEach((panel, index) => {
+    const axis = layout["yaxis" + panelAxes[index][1].slice(1)];
+    axis.range = [range[0] - padding, range[1] + padding];
     if (!(pair && compact)) layout.annotations.push(...spreadLabels(panel.labels, (range[1] - range[0]) * 0.15));
-    if (pair) layout.annotations.push(panelName(cmas[k], panelAxes[k][1], nameSize));
+    if (pair) layout.annotations.push(panelNameLabel(cmas[index], panelAxes[index][1], nameSize));
   });
   return traces;
 }
@@ -142,7 +153,7 @@ function splitCaseloadRow(layout) {
   const middle = (bottom + top) / 2;
   layout.yaxis.domain = [middle + 0.01, top];
   layout.yaxis5 = { ...layout.yaxis, domain: [bottom, middle - 0.01], anchor: "x" };
-  const label = layout.annotations.find((a) => a.name === "caseload-label");
+  const label = layout.annotations.find((annotation) => annotation.name === "caseload-label");
   label.yref = "paper";
   label.y = (bottom + top) / 2;
 }
@@ -150,27 +161,19 @@ function splitCaseloadRow(layout) {
 function drawTimelines() {
   const figure = copyFigure(APP.timelines.figure);
   const layout = figure.layout;
-  const pair = state.selected !== null && state.compare !== null;
-  const cmas = [state.selected, state.compare].filter((i) => i !== null);
+  const pair = hasPair();
+  const cmas = chosenCmas();
 
   if (pair) splitCaseloadRow(layout);
-  const data = drawCaseloadPanels(
-    layout,
-    [
-      ["x", "y"],
-      ["x", "y5"],
-    ],
-    10,
-    true,
-  );
+  const data = drawCaseloadPanels(layout, TIMELINE_PANEL_AXES, 10, true);
   const caseTicks = pair ? { showticklabels: false } : minMaxTicks(data, CASELOAD_TICKS);
   Object.assign(layout.yaxis, caseTicks);
   if (pair) Object.assign(layout.yaxis5, caseTicks);
 
   TIME_ROWS.forEach(({ column, row, ticks }) => {
-    const axes = axisNames(row);
+    const axes = rowAxes(row);
     const rowTraces = cmas.length
-      ? cmas.map((i) => cmaLine(column, axes, i, pairColour(i)))
+      ? cmas.map((cma) => cmaLine(column, axes, cma, pairColour(cma)))
       : [averageLine(column, axes)];
     Object.assign(layout["yaxis" + row], minMaxTicks(rowTraces, ticks));
     data.push(...rowTraces);
@@ -181,42 +184,42 @@ function drawTimelines() {
   drawTimelineLegend("timeline-legend", true);
 }
 
+function swatch(colour, dotted = false) {
+  if (dotted) return `<i class="swatch dotted" style="border-color:${colour}"></i>`;
+  return `<i class="swatch" style="background:${colour}"></i>`;
+}
+
 function drawTimelineLegend(id, rows) {
-  const swatch = (colour, dash = false) =>
-    `<i class="swatch${dash ? " dotted" : ""}" style="${dash ? `border-color:${colour}` : `background:${colour}`}"></i>`;
   const items = [];
   if (state.selected === null) {
-    if (showOW()) items.push(`${swatch(STYLE.grey)}OW, average of 15 CMAs`);
-    if (showODSP()) items.push(`${swatch(STYLE.greyDark, true)}ODSP, average of 15 CMAs`);
-    if (rows) items.push(`${swatch(STYLE.grey)}average of 15 CMAs (rows 2 to 4)`);
-    items.push("Select a CMA to see its own lines");
+    if (showOW()) items.push(`${swatch(STYLE.grey)}OW average`);
+    if (showODSP()) items.push(`${swatch(STYLE.greyDark, true)}ODSP average`);
   } else {
     if (showOW()) items.push(`${swatch(STYLE.ow)}OW`);
     if (showODSP()) items.push(`${swatch(STYLE.odsp)}ODSP`);
-    [state.selected, state.compare]
-      .filter((i) => i !== null)
-      .forEach((i) => {
-        items.push(`${rows ? swatch(pairColour(i)) : ""}<b style="color:${pairColour(i)}">${cmaName(i)}</b>`);
-      });
+    chosenCmas().forEach((cma) => {
+      const name = `<b style="color:${pairColour(cma)}">${cmaName(cma)}</b>`;
+      items.push(rows ? swatch(pairColour(cma)) + name : name);
+    });
   }
   document.getElementById(id).innerHTML = items.map((item) => `<span>${item}</span>`).join("");
 }
 
 function addTimeMarks(layout, xref) {
-  const now = APP.timeX[state.t];
+  const currentX = APP.timeX[state.quarter];
   layout.shapes.push({
     type: "line",
     xref,
     yref: "paper",
-    x0: now,
-    x1: now,
+    x0: currentX,
+    x1: currentX,
     y0: 0,
     y1: 1,
     line: { color: STYLE.text, width: 1, dash: "dot" },
   });
   layout.annotations.push({
-    text: `<b>${APP.periods[state.t]}</b>`,
-    x: now,
+    text: `<b>${APP.periods[state.quarter]}</b>`,
+    x: currentX,
     xref,
     y: 0,
     yref: "paper",
@@ -227,13 +230,13 @@ function addTimeMarks(layout, xref) {
     font: { size: 11, color: STYLE.text },
   });
   if (state.brush) {
-    const [t0, t1] = state.brush;
+    const [startQuarter, endQuarter] = state.brush;
     layout.shapes.push({
       type: "rect",
       xref,
       yref: "paper",
-      x0: APP.timeX[t0],
-      x1: APP.timeX[t1],
+      x0: APP.timeX[startQuarter],
+      x1: APP.timeX[endQuarter],
       y0: 0,
       y1: 1,
       fillcolor: "rgba(0,0,0,0.07)",
@@ -254,27 +257,18 @@ function drawCaseloadZoom() {
   if (!zoomIsOpen()) return;
   const figure = copyFigure(APP.timelines.zoomFigure);
   const layout = figure.layout;
-  const pair = state.selected !== null && state.compare !== null;
-  if (!pair) {
+  if (!hasPair()) {
     layout.yaxis.domain = [0, 1];
     layout.xaxis2.visible = false;
     layout.yaxis2.visible = false;
-    if (state.selected !== null) layout.annotations.push(panelName(state.selected, "y", 13));
+    if (state.selected !== null) layout.annotations.push(panelNameLabel(state.selected, "y", 13));
   }
-  const data = drawCaseloadPanels(
-    layout,
-    [
-      ["x", "y"],
-      ["x2", "y2"],
-    ],
-    13,
-    false,
-  );
+  const data = drawCaseloadPanels(layout, ZOOM_PANEL_AXES, 13, false);
   addTimeMarks(layout, "x");
   plot("caseload-zoom", data, layout);
   drawTimelineLegend("zoom-legend", false);
 
-  const names = [state.selected, state.compare].filter((i) => i !== null).map(cmaName);
+  const names = chosenCmas().map(cmaName);
   document.getElementById("zoom-who").textContent = names.length ? names.join(" and ") : "no CMA selected";
 }
 
@@ -312,8 +306,8 @@ function setUpCaseloadZoom() {
 }
 
 function quarterFromYear(x) {
-  const t = Math.round((x - APP.timeX[0]) * 4);
-  return Math.min(Math.max(t, 0), LAST_T);
+  const quarter = Math.round((x - APP.timeX[0]) * 4);
+  return Math.min(Math.max(quarter, 0), LAST_QUARTER);
 }
 
 function setUpBrush() {
@@ -321,10 +315,10 @@ function setUpBrush() {
   const div = document.getElementById("brush");
   Plotly.newPlot(div, figure.data, figure.layout, PLOTLY_CONFIG);
   div.on("plotly_selected", (event) => {
-    if (!event || !event.range) return;
-    const t0 = quarterFromYear(event.range.x[0]);
-    const t1 = quarterFromYear(event.range.x[1]);
-    if (t1 > t0) setState({ brush: [t0, t1] });
+    if (!event?.range) return;
+    const startQuarter = quarterFromYear(event.range.x[0]);
+    const endQuarter = quarterFromYear(event.range.x[1]);
+    if (endQuarter > startQuarter) setState({ brush: [startQuarter, endQuarter] });
   });
   div.on("plotly_deselect", () => setState({ brush: null }));
 }

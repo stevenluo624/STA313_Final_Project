@@ -66,8 +66,8 @@ CMA_CENTRES = {
 # Where each map label sits relative to its dot, so labels in the crowded south do not touch.
 LABEL_POSITIONS = {
     "TBY": "middle right", "SUD": "middle right", "BAR": "top center", "PTB": "top center",
-    "OTT": "top center", "KCW": "middle left", "GPH": "top center", "TOR": "top right",
-    "OSH": "bottom right", "KGN": "bottom center", "LDN": "bottom center", "BRA": "bottom center",
+    "OTT": "top center", "KCW": "middle left", "GPH": "top center", "TOR": "bottom right",
+    "OSH": "top right", "KGN": "bottom center", "LDN": "bottom center", "BRA": "bottom center",
     "HAM": "middle left", "STC": "bottom right", "WSR": "bottom center",
 }
 

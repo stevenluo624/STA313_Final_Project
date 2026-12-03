@@ -4,20 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Where is social assistance pressure highest in Ontario?</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <header>
     <h1>Where is social assistance pressure highest in Ontario?</h1>
-    <p class="subtitle">Ontario Works (OW) and Ontario Disability Support Program (ODSP) cases per 1,000 residents,
-      compared with rent, income and unemployment in 15 census metropolitan areas (CMAs), 2003 to 2025</p>
+    <p class="subtitle">Ontario Works (OW) and Ontario Disability Support Program (ODSP) cases per 1,000 residents
+      in 15 census metropolitan areas (CMAs), against rent, income and unemployment, 2003 to 2025</p>
     <p class="audience"><b>Prepared for:</b> the Ontario Ministry of Children, Community and Social Services (MCCSS),
-      which runs ODSP and funds OW. It shows which CMAs have the most pressure on each program, and how that pressure
-      follows local rent, income and jobs.</p>
+      which runs ODSP and funds OW.</p>
   </header>
 
-  <!-- 1a Controls -->
   <section class="panel controls">
     <div class="control-row">
       <div class="control">
@@ -46,44 +45,41 @@
       <button id="reset" class="reset">↺ Reset</button>
     </div>
     <ol class="steps">
-      <li><span>1</span><b>Choose Filters:</b> Program, measure, and time</li>
-      <li><span>2</span><b>Explore a CMA:</b> Click any region</li>
-      <li><span>3</span><b>Compare two CMAs:</b> Select another region</li>
-      <li><span>4</span><b>Explore change:</b> Drag across the timeline</li>
+      <li><span>1</span><b>Filter:</b> program, measure, quarter</li>
+      <li><span>2</span><b>Select:</b> click a CMA</li>
+      <li><span>3</span><b>Compare:</b> click a second CMA</li>
+      <li><span>4</span><b>Change:</b> drag the period bar under 1d</li>
       <li class="badge">1a</li>
     </ol>
   </section>
 
   <div class="row top">
-    <!-- 1b Hexagon tile map -->
     <section class="panel">
       <div class="badge corner">1b</div>
       <h2>Where are case rates highest?</h2>
-      <p class="caption">Each shaded area is one CMA. Its colour mixes a blue shade for its OW rate with an orange shade for its
-        ODSP rate: darker means more cases per 1,000 residents. Thunder Bay is in the inset at the top left.</p>
-      <div id="geomap" class="chart map"></div>
+      <p class="caption">Blue shows the OW rate and orange the ODSP rate; darker means more cases per 1,000 residents.
+        Thunder Bay is in the inset.</p>
+      <div class="map-stack">
+        <div id="geomap-base" class="chart map"></div>
+        <div id="geomap" class="chart map"></div>
+      </div>
       <div id="map-legend" class="map-legend"></div>
     </section>
 
-    <!-- 1c Paired scatterplots -->
     <section class="panel">
       <div class="badge corner">1c</div>
       <h2>Do CMAs with higher rent have higher case rates?</h2>
-      <p class="caption" id="scatter-caption">One dot per CMA in the chosen quarter. Both panels share the same axes so OW and ODSP can be compared directly.
-        Dashed grey lines mark the median of the 15 CMAs.</p>
+      <p class="caption" id="scatter-caption">One dot per CMA. Dashed lines mark the median of the 15 CMAs.</p>
       <div id="scatter" class="chart scatter"></div>
-      <p class="note" id="scatter-note">Grey trail shows where the selected CMA sat in earlier years (2003 to now). Hover any dot for exact values.
-        The x axis changes with the cost measure menu.</p>
+      <p class="note" id="scatter-note">The grey trail shows the selected CMA in earlier years.</p>
     </section>
   </div>
 
   <div class="row bottom">
-    <!-- 1d Stacked timelines -->
     <section class="panel">
       <div class="badge corner">1d</div>
       <h2>How have caseloads, rent, income and jobs moved together?</h2>
-      <p class="caption">Each row is in its own units: cases per 1,000 residents, rent in $ per month, income in $, and
-        unemployment in %. With no CMA selected, the rows show the average of the 15 CMAs (grey). All rows share one time axis.</p>
+      <p class="caption">Grey lines show the average of the 15 CMAs until you select a CMA.</p>
       <div id="timelines" class="chart timelines"></div>
       <div class="brush-row">
         <span class="brush-label">Drag to set period</span>
@@ -92,29 +88,24 @@
       <div class="legend" id="timeline-legend"></div>
     </section>
 
-    <!-- 1e Strip plot -->
     <section class="panel">
       <div class="badge corner">1e</div>
       <div class="panel-head">
         <h2>How does the selected CMA compare with the rest?</h2>
-        <button id="clear-selection" class="clear">✕ Clear selection</button>
+        <button id="clear-selection" class="clear">✕ Clear</button>
       </div>
-      <p class="caption">Each row places all 15 CMAs from lowest (left) to highest (right) on one measure. The selected CMA
-        is marked in green on every row, with its value.</p>
+      <p class="caption">Each row places the 15 CMAs from lowest (left) to highest (right).</p>
       <div id="strip" class="chart strip"></div>
       <div class="legend" id="strip-legend"></div>
-      <p class="note">Hover any dot to see its CMA name and highlight it in every view.</p>
     </section>
   </div>
 </main>
 
-<!-- Enlarged caseload chart (opens from the "Caseload" label in 1d; address #caseload) -->
 <div id="caseload-page" class="zoom-page" hidden>
   <div class="zoom-inner">
-    <button id="zoom-back" class="back">← Back to overview</button>
+    <button id="zoom-back" class="back">← Back</button>
     <h2>How have caseloads changed? (<span id="zoom-who"></span>)</h2>
-    <p class="caption">OW and ODSP cases per 1,000 residents. With no CMA selected, the chart shows the average of the
-      15 CMAs (grey). When two CMAs are selected, each has its own panel on the same scale. Hover any line for exact values.</p>
+    <p class="caption">Cases per 1,000 residents. Two selected CMAs get one panel each, on the same scale.</p>
     <div id="caseload-zoom" class="chart zoom"></div>
     <div class="legend" id="zoom-legend"></div>
   </div>

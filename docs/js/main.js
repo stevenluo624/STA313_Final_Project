@@ -1,13 +1,16 @@
 const APP = window.APP;
 const STYLE = APP.style;
-const N_CMAS = APP.cmas.length;
-const LAST_T = APP.periods.length - 1;
+const CMA_COUNT = APP.cmas.length;
+const LAST_QUARTER = APP.periods.length - 1;
+const ALL_CMAS = [...Array(CMA_COUNT).keys()];
+const HOVER_TEMPLATE = "%{hovertext}<extra></extra>";
+const UNHOVER_DELAY_MS = 100;
 
 const DEFAULTS = {
   program: "both",
   measure: "rent",
-  t: APP.defaultT,
-  selected: null, // no CMA is selected when the page opens
+  quarter: APP.defaultQuarter,
+  selected: null,
   compare: null,
   hovered: null,
   brush: null,
@@ -16,8 +19,8 @@ const state = { ...DEFAULTS };
 
 const PLOTLY_CONFIG = { displayModeBar: false, responsive: true, topojsonURL: "js/topojson/" };
 
-function value(column, t, i) {
-  return APP.values[column][t][i];
+function measureValue(column, quarter, cma) {
+  return APP.values[column][quarter][cma];
 }
 
 function showOW() {
@@ -27,29 +30,68 @@ function showODSP() {
   return state.program !== "ow";
 }
 
-function opacityFor(i) {
-  if (state.hovered === null || state.hovered === i) return 1;
+function opacityFor(cma) {
+  if (state.hovered === null || state.hovered === cma) return 1;
   return STYLE.fade;
 }
 
-function cmaName(i) {
-  return i === null ? "" : APP.cmas[i].name;
+function cmaName(cma) {
+  return cma === null ? "" : APP.cmas[cma].name;
 }
 
-function pairColour(i) {
-  return i === state.compare ? STYLE.compare : STYLE.selected;
+function pairColour(cma) {
+  return cma === state.compare ? STYLE.compare : STYLE.selected;
+}
+
+function isInPair(cma) {
+  return cma === state.selected || cma === state.compare;
+}
+
+function hasPair() {
+  return state.selected !== null && state.compare !== null;
+}
+
+function chosenCmas() {
+  return [state.selected, state.compare].filter((cma) => cma !== null);
+}
+
+function tooltipsFor(cmaIds, quarter = state.quarter) {
+  return cmaIds.map((cma) => APP.tooltip[quarter][cma]);
 }
 
 function copyFigure(figure) {
   return JSON.parse(JSON.stringify(figure));
 }
 
-function formatValue(column, v) {
-  if (v === null || v === undefined) return "";
-  if (column === "rent") return "$" + Math.round(v).toLocaleString("en-CA");
-  if (column === "income") return "$" + Math.round(v / 1000) + "k";
-  if (column === "unemployment" || column === "rent_share") return v.toFixed(1) + "%";
-  return Math.round(v).toString();
+function formatValue(column, amount) {
+  if (amount === null || amount === undefined) return "";
+  if (column === "rent") return "$" + Math.round(amount).toLocaleString("en-CA");
+  if (column === "income") return "$" + Math.round(amount / 1000) + "k";
+  if (column === "unemployment" || column === "rent_share") return amount.toFixed(1) + "%";
+  return Math.round(amount).toString();
+}
+
+const MEASURE_NAMES = {
+  rent: "rent",
+  rent_share: "rent share",
+  income: "income",
+  unemployment: "unemployment",
+  ow_rate: "OW",
+  odsp_rate: "ODSP",
+};
+
+function dataSpan(column) {
+  const hasData = (quarterValues) => quarterValues.some((amount) => amount !== null);
+  const quarters = APP.values[column];
+  return [quarters.findIndex(hasData), quarters.findLastIndex(hasData)];
+}
+
+function missingText(column, quarter) {
+  const [first, last] = dataSpan(column);
+  const name = MEASURE_NAMES[column];
+  if (quarter > last) return `No ${name} data after ${APP.periods[last]}`;
+  if (quarter < first) return `No ${name} data before ${APP.periods[first]}`;
+  return `No ${name} data for ${APP.periods[quarter]}`;
 }
 
 function noDataNote(text, xref = "paper", yref = "paper") {
@@ -71,15 +113,14 @@ let pendingOptions = {};
 function setState(changes, options = {}) {
   Object.assign(state, changes);
   Object.assign(pendingOptions, options);
-  if (!drawPending) {
-    drawPending = true;
-    requestAnimationFrame(() => {
-      drawPending = false;
-      const opts = pendingOptions;
-      pendingOptions = {};
-      drawAll(opts);
-    });
-  }
+  if (drawPending) return;
+  drawPending = true;
+  requestAnimationFrame(() => {
+    const drawOptions = pendingOptions;
+    drawPending = false;
+    pendingOptions = {};
+    drawAll(drawOptions);
+  });
 }
 
 function drawAll(options) {
@@ -92,38 +133,34 @@ function drawAll(options) {
 }
 
 function cmaFromEvent(event) {
-  const point = event && event.points && event.points[0];
-  if (!point || point.customdata === undefined || point.customdata === null) return null;
-  return Number(point.customdata);
+  const id = event?.points?.[0]?.customdata;
+  return id === undefined || id === null ? null : Number(id);
 }
 
-function clickCma(i) {
-  if (state.selected === null) setState({ selected: i });
-  else if (i === state.selected) return;
-  else if (i === state.compare) setState({ compare: null });
-  else setState({ compare: i });
+function clickCma(cma) {
+  if (state.selected === null) setState({ selected: cma });
+  else if (cma === state.selected) return;
+  else if (cma === state.compare) setState({ compare: null });
+  else setState({ compare: cma });
 }
 
-// Redrawing a chart under the mouse makes Plotly send "unhover" and then "hover"
-// again. Waiting a moment before clearing the hover (and cancelling if a new
-// hover arrives) stops the highlight from flickering on and off.
 let unhoverTimer = null;
 
 function linkChart(div) {
   div.on("plotly_hover", (event) => {
     clearTimeout(unhoverTimer);
-    const i = cmaFromEvent(event);
-    if (i !== null && i !== state.hovered) setState({ hovered: i });
+    const cma = cmaFromEvent(event);
+    if (cma !== null && cma !== state.hovered) setState({ hovered: cma });
   });
   div.on("plotly_unhover", () => {
     clearTimeout(unhoverTimer);
     unhoverTimer = setTimeout(() => {
       if (state.hovered !== null) setState({ hovered: null });
-    }, 100);
+    }, UNHOVER_DELAY_MS);
   });
   div.on("plotly_click", (event) => {
-    const i = cmaFromEvent(event);
-    if (i !== null) clickCma(i);
+    const cma = cmaFromEvent(event);
+    if (cma !== null) clickCma(cma);
   });
 }
 

@@ -1,84 +1,104 @@
-// 1b Map: each CMA's area is filled with a bivariate colour.
-// OW rate -> light to dark blue, ODSP rate -> light to dark orange, mixed into
-// one colour (views/geomap.py). Darker always means more cases per 1,000.
+const LOW = 0;
+const MID = 1;
+const HIGH = 2;
+const CLASSES = [LOW, MID, HIGH];
 
-// 0 = low, 1 = mid, 2 = high (fixed thirds of all rates since 2003), or null if no data.
-function rateClass(program, column, i) {
-  const v = value(column, state.t, i);
-  if (v === null) return null;
-  const [low, high] = APP.geomap.breaks[program];
-  return v <= low ? 0 : v <= high ? 1 : 2;
+function rateClass(program, column, cma) {
+  const amount = measureValue(column, state.quarter, cma);
+  if (amount === null) return null;
+  const [lowBreak, highBreak] = APP.geomap.breaks[program];
+  if (amount <= lowBreak) return LOW;
+  if (amount <= highBreak) return MID;
+  return HIGH;
 }
 
-// [OW class, ODSP class] of one CMA in the current quarter.
-function mapClass(i) {
-  return [rateClass("ow", "ow_rate", i), rateClass("odsp", "odsp_rate", i)];
+function rateClasses(cma) {
+  return [rateClass("ow", "ow_rate", cma), rateClass("odsp", "odsp_rate", cma)];
 }
 
-// Colour of a CMA's area. With one program chosen, only that program's ramp is used.
 function mapColour([ow, odsp]) {
-  const M = APP.geomap;
-  if (state.program === "ow") return ow === null ? STYLE.noData : M.owRamp[ow];
-  if (state.program === "odsp") return odsp === null ? STYLE.noData : M.odspRamp[odsp];
-  return ow === null || odsp === null ? STYLE.noData : M.palette[ow][odsp];
+  const geomap = APP.geomap;
+  if (state.program === "ow") return ow === null ? STYLE.noData : geomap.owRamp[ow];
+  if (state.program === "odsp") return odsp === null ? STYLE.noData : geomap.odspRamp[odsp];
+  return ow === null || odsp === null ? STYLE.noData : geomap.palette[ow][odsp];
 }
 
-// The CMA areas, filled with their colours. A choropleth colours areas by a
-// number (z), so each area gets its own position k in a colour scale that
-// lists the colours in the same order.
-function mapAreas(ids, geo, classes) {
-  const inPair = (i) => i === state.selected || i === state.compare;
-  const colours = ids.map((i) => mapColour(classes[i]));
-  const last = Math.max(ids.length - 1, 1);
+function mapAreas(cmaIds, geo, classes) {
+  const colours = cmaIds.map((cma) => mapColour(classes[cma]));
+  const steps = colours.length === 1 ? [colours[0], colours[0]] : colours;
+  const last = steps.length - 1;
   return {
     type: "choropleth",
     geo,
     geojson: APP.geomap.outlines,
     featureidkey: "properties.cma_code",
-    locations: ids.map((i) => APP.cmas[i].code),
-    z: ids.map((_, k) => k),
+    locations: cmaIds.map((cma) => APP.cmas[cma].code),
+    z: cmaIds.map((_, index) => index),
     zmin: 0,
     zmax: last,
-    colorscale: colours.length === 1 ? [[0, colours[0]], [1, colours[0]]] : colours.map((c, k) => [k / last, c]),
+    colorscale: steps.map((colour, index) => [index / last, colour]),
     showscale: false,
     marker: {
-      opacity: ids.map(opacityFor),
+      opacity: cmaIds.map(opacityFor),
       line: {
-        // A thin grey edge keeps the palest (low OW, low ODSP) areas visible on the beige land.
-        color: ids.map((i) => (inPair(i) ? pairColour(i) : STYLE.greyDark)),
-        width: ids.map((i) => (inPair(i) ? 3 : 0.8)),
+        color: cmaIds.map((cma) => (isInPair(cma) ? pairColour(cma) : STYLE.greyDark)),
+        width: cmaIds.map((cma) => (isInPair(cma) ? 3 : 0.8)),
       },
     },
-    customdata: ids,
-    hovertext: ids.map((i) => APP.tooltip[state.t][i]),
-    hovertemplate: "%{hovertext}<extra></extra>",
+    customdata: cmaIds,
+    hovertext: tooltipsFor(cmaIds),
+    hovertemplate: HOVER_TEMPLATE,
   };
 }
 
-// The CMA labels, next to each area.
-function mapLabels(ids, geo) {
-  const M = APP.geomap;
-  const inPair = (i) => i === state.selected || i === state.compare;
+function mapLabels(cmaIds, geo) {
+  const geomap = APP.geomap;
+  const abbr = (cma) => APP.cmas[cma].abbr;
   return {
     type: "scattergeo",
     geo,
     mode: "text",
-    lat: ids.map((i) => M.lat[i]),
-    lon: ids.map((i) => M.lon[i]),
-    text: ids.map((i) => (inPair(i) ? `<b>${cmaName(i)}</b>` : APP.cmas[i].abbr)),
-    textposition: ids.map((i) => M.labelPosition[i]),
-    // The white halo keeps labels readable on top of dark areas.
-    textfont: { size: 11, color: ids.map((i) => (inPair(i) ? pairColour(i) : STYLE.text)), shadow: "auto" },
+    lat: cmaIds.map((cma) => geomap.lat[cma]),
+    lon: cmaIds.map((cma) => geomap.lon[cma]),
+    text: cmaIds.map((cma) => (isInPair(cma) ? `<b>${abbr(cma)}</b>` : abbr(cma))),
+    textposition: cmaIds.map((cma) => geomap.labelPosition[cma]),
+    textfont: { size: 11, color: cmaIds.map((cma) => (isInPair(cma) ? pairColour(cma) : STYLE.text)), shadow: "auto" },
     hoverinfo: "skip",
   };
 }
 
+const TRANSPARENT = "rgba(0,0,0,0)";
+const MAP_LAYERS_OFF = {
+  showland: false,
+  showocean: false,
+  showlakes: false,
+  showcoastlines: false,
+  showcountries: false,
+  showsubunits: false,
+  showframe: false,
+  bgcolor: TRANSPARENT,
+};
+
+function overlayLayout() {
+  const layout = copyFigure(APP.geomap.figure.layout);
+  Object.assign(layout.geo, MAP_LAYERS_OFF);
+  Object.assign(layout.geo2, MAP_LAYERS_OFF);
+  return { ...layout, paper_bgcolor: TRANSPARENT, plot_bgcolor: TRANSPARENT, annotations: [] };
+}
+const MAP_OVERLAY_LAYOUT = overlayLayout();
+
+function drawMapBase() {
+  const { layout } = APP.geomap.figure;
+  const empty = (geo) => ({ type: "scattergeo", geo, lat: [], lon: [], hoverinfo: "skip" });
+  Plotly.newPlot("geomap-base", [empty("geo"), empty("geo2")], layout, { ...PLOTLY_CONFIG, staticPlot: true });
+}
+
 function drawGeomap() {
-  const figure = copyFigure(APP.geomap.figure);
-  const ids = [...Array(N_CMAS).keys()];
-  const classes = ids.map(mapClass);
-  const mainIds = ids.filter((i) => !APP.geomap.inset[i]);
-  const insetIds = ids.filter((i) => APP.geomap.inset[i]);
+  if (!document.getElementById("geomap-base").data) drawMapBase();
+  const layout = copyFigure(MAP_OVERLAY_LAYOUT);
+  const classes = ALL_CMAS.map(rateClasses);
+  const mainIds = ALL_CMAS.filter((cma) => !APP.geomap.inset[cma]);
+  const insetIds = ALL_CMAS.filter((cma) => APP.geomap.inset[cma]);
   const data = [
     mapAreas(mainIds, "geo", classes),
     mapAreas(insetIds, "geo2", classes),
@@ -86,45 +106,50 @@ function drawGeomap() {
     mapLabels(insetIds, "geo2"),
   ];
   if (classes.every(([ow, odsp]) => ow === null && odsp === null)) {
-    figure.layout.annotations.push({ ...noDataNote(`No population data for ${APP.periods[state.t]} yet`), y: 0.1 });
+    layout.annotations.push({ ...noDataNote(`No population data for ${APP.periods[state.quarter]} yet`), y: 0.1 });
   }
-  plot("geomap", data, figure.layout);
+  plot("geomap", data, layout);
   drawMapLegend(classes);
 }
 
-// The legend: a 3 x 3 grid (OW across, ODSP up) with the number of CMAs in
-// each colour this quarter; a single row when only one program is shown.
-function drawMapLegend(classes) {
-  const M = APP.geomap;
-  const ranges = (program) => {
-    const [low, high] = M.breaks[program];
-    return [`≤ ${low}`, `${low}–${high}`, `> ${high}`];
-  };
-  const count = (match) => classes.filter(match).length;
-  const cell = (colour, n) => `<td><i style="background:${colour}"></i>${n}</td>`;
+function classRanges(program) {
+  const [lowBreak, highBreak] = APP.geomap.breaks[program];
+  return [`≤ ${lowBreak}`, `${lowBreak}–${highBreak}`, `> ${highBreak}`];
+}
 
-  let table;
-  if (state.program === "both") {
-    const header = ranges("ow").map((r) => `<th class="ow">${r}</th>`).join("");
-    const rows = [2, 1, 0].map((odsp) => {
-      const cells = [0, 1, 2].map((ow) => cell(M.palette[ow][odsp], count(([a, b]) => a === ow && b === odsp)));
-      return `<tr><th class="odsp">${ranges("odsp")[odsp]}</th>${cells.join("")}</tr>`;
-    });
-    table =
-      `<table class="bivariate">` +
-      `<tr><th class="odsp">ODSP ↑</th><th class="ow" colspan="3">OW cases per 1,000 →</th></tr>` +
-      `<tr><th></th>${header}</tr>${rows.join("")}</table>`;
-  } else {
-    const program = state.program;
-    const ramp = program === "ow" ? M.owRamp : M.odspRamp;
-    const k = program === "ow" ? 0 : 1;
-    const cells = [0, 1, 2].map((c) => cell(ramp[c], count((pair) => pair[k] === c)));
-    const header = ranges(program).map((r) => `<th class="${program}">${r}</th>`).join("");
-    const name = program === "ow" ? "OW" : "ODSP";
-    table =
-      `<table class="bivariate"><tr><th></th>${header}</tr>` +
-      `<tr><th class="${program}">${name} cases per 1,000</th>${cells.join("")}</tr></table>`;
-  }
-  document.getElementById("map-legend").innerHTML =
-    table + `<p class="medians">Numbers show how many CMAs have each colour in <b>${APP.periods[state.t]}</b>.</p>`;
+function legendCell(colour, count) {
+  return `<td><i style="background:${colour}"></i>${count}</td>`;
+}
+
+function bivariateLegend(classes) {
+  const count = (ow, odsp) => classes.filter(([owClass, odspClass]) => owClass === ow && odspClass === odsp).length;
+  const header = classRanges("ow").map((range) => `<th class="ow">${range}</th>`);
+  const rows = [HIGH, MID, LOW].map((odsp) => {
+    const cells = CLASSES.map((ow) => legendCell(APP.geomap.palette[ow][odsp], count(ow, odsp)));
+    return `<tr><th class="odsp">${classRanges("odsp")[odsp]}</th>${cells.join("")}</tr>`;
+  });
+  return (
+    `<table class="bivariate">` +
+    `<tr><th class="odsp">ODSP ↑</th><th class="ow" colspan="3">OW cases per 1,000 →</th></tr>` +
+    `<tr><th></th>${header.join("")}</tr>${rows.join("")}</table>`
+  );
+}
+
+function singleProgramLegend(classes, program) {
+  const isOW = program === "ow";
+  const ramp = isOW ? APP.geomap.owRamp : APP.geomap.odspRamp;
+  const position = isOW ? 0 : 1;
+  const count = (level) => classes.filter((pair) => pair[position] === level).length;
+  const header = classRanges(program).map((range) => `<th class="${program}">${range}</th>`);
+  const cells = CLASSES.map((level) => legendCell(ramp[level], count(level)));
+  return (
+    `<table class="bivariate"><tr><th></th>${header.join("")}</tr>` +
+    `<tr><th class="${program}">${isOW ? "OW" : "ODSP"} cases per 1,000</th>${cells.join("")}</tr></table>`
+  );
+}
+
+function drawMapLegend(classes) {
+  const table = state.program === "both" ? bivariateLegend(classes) : singleProgramLegend(classes, state.program);
+  const note = `<p class="medians">Numbers show how many CMAs have each colour in <b>${APP.periods[state.quarter]}</b>.</p>`;
+  document.getElementById("map-legend").innerHTML = table + note;
 }

@@ -39,7 +39,7 @@ def build_app_data():
         "cmas": [{"code": int(r.cma_code), "name": r.cma_name, "abbr": r.cma_abbr} for r in cmas.itertuples()],
         "periods": quarters["period"].tolist(),
         "timeX": time_x,
-        "defaultT": int(quarters.loc[quarters["period"] == style.DEFAULT_PERIOD, "t"].iloc[0]),
+        "defaultQuarter": int(quarters.loc[quarters["period"] == style.DEFAULT_PERIOD, "t"].iloc[0]),
         "values": {col: grid(df, col) for col in VALUE_COLUMNS},
         "tooltip": tooltip.tooltips(df),
         "geomap": geomap.prepare(df, cmas),

@@ -4,38 +4,41 @@ function rowIsShown(column) {
   return true;
 }
 
-function rowPosition(column, v) {
-  const range = APP.strip.ranges[column][state.t];
-  if (v === null || range === null) return null;
+function rowPosition(column, amount) {
+  const range = APP.strip.ranges[column][state.quarter];
+  if (amount === null || range === null) return null;
   const [low, high] = range;
-  return high === low ? 0.5 : (v - low) / (high - low);
+  return high === low ? 0.5 : (amount - low) / (high - low);
 }
 
-function profileTrace(i) {
-  const rows = APP.strip.rows;
-  const x = [];
-  const y = [];
+function rowY(rowIndex) {
+  return APP.strip.rows.length - 1 - rowIndex;
+}
+
+function profileTrace(cma) {
+  const positions = [];
+  const rowYs = [];
   const text = [];
-  rows.forEach(({ column }, r) => {
+  APP.strip.rows.forEach(({ column }, rowIndex) => {
     if (!rowIsShown(column)) return;
-    const v = value(column, state.t, i);
-    x.push(rowPosition(column, v));
-    y.push(rows.length - 1 - r);
-    text.push(formatValue(column, v));
+    const amount = measureValue(column, state.quarter, cma);
+    positions.push(rowPosition(column, amount));
+    rowYs.push(rowY(rowIndex));
+    text.push(formatValue(column, amount));
   });
-  const colour = pairColour(i);
+  const colour = pairColour(cma);
   return {
-    x,
-    y,
+    x: positions,
+    y: rowYs,
     mode: "markers+text",
-    text: i === state.selected ? text : [],
+    text: cma === state.selected ? text : [],
     textposition: "top right",
     textfont: { size: 11, color: colour },
     marker: { size: 12, color: colour, line: { color: "white", width: 1 } },
-    opacity: opacityFor(i),
-    customdata: x.map(() => i),
-    hovertext: x.map(() => APP.tooltip[state.t][i]),
-    hovertemplate: "%{hovertext}<extra></extra>",
+    opacity: opacityFor(cma),
+    customdata: positions.map(() => cma),
+    hovertext: positions.map(() => APP.tooltip[state.quarter][cma]),
+    hovertemplate: HOVER_TEMPLATE,
   };
 }
 
@@ -45,40 +48,40 @@ function drawStrip() {
   const rows = APP.strip.rows;
   const dots = { x: [], y: [], customdata: [], opacity: [] };
 
-  rows.forEach(({ column }, r) => {
-    const rowY = rows.length - 1 - r;
+  rows.forEach(({ column }, rowIndex) => {
+    const y = rowY(rowIndex);
     if (!rowIsShown(column)) {
-      layout.annotations[r].font.color = "#cccccc";
+      layout.annotations[rowIndex].font.color = "#cccccc";
       return;
     }
-    const range = APP.strip.ranges[column][state.t];
+    const range = APP.strip.ranges[column][state.quarter];
     if (range === null) {
       layout.annotations.push({
-        text: `no data for ${APP.periods[state.t]}`,
+        text: missingText(column, state.quarter),
         x: 0.5,
-        y: rowY,
+        y,
         showarrow: false,
         font: { size: 11, color: STYLE.muted },
       });
       return;
     }
-    range.forEach((v, end) => {
+    range.forEach((amount, end) => {
       layout.annotations.push({
-        text: formatValue(column, v),
+        text: formatValue(column, amount),
         x: end,
-        y: rowY,
+        y,
         yshift: -14,
         showarrow: false,
         font: { size: 10, color: STYLE.muted },
       });
     });
-    for (let i = 0; i < N_CMAS; i++) {
-      const x = rowPosition(column, value(column, state.t, i));
-      if (x === null) continue;
-      dots.x.push(x);
-      dots.y.push(rowY);
-      dots.customdata.push(i);
-      dots.opacity.push(opacityFor(i));
+    for (let cma = 0; cma < CMA_COUNT; cma++) {
+      const position = rowPosition(column, measureValue(column, state.quarter, cma));
+      if (position === null) continue;
+      dots.x.push(position);
+      dots.y.push(y);
+      dots.customdata.push(cma);
+      dots.opacity.push(opacityFor(cma));
     }
   });
 
@@ -89,15 +92,13 @@ function drawStrip() {
       mode: "markers",
       customdata: dots.customdata,
       marker: {
-        // Same size when hovered: a bigger dot makes Plotly pass the hover to an overlapping
-        // neighbour, and the highlight would flip back and forth between them.
         size: 10,
-        color: dots.customdata.map((i) => (i === state.hovered ? STYLE.text : "#c9c9c9")),
+        color: dots.customdata.map((cma) => (cma === state.hovered ? STYLE.text : "#c9c9c9")),
         opacity: dots.opacity,
         line: { color: "white", width: 1 },
       },
-      hovertext: dots.customdata.map((i) => APP.tooltip[state.t][i]),
-      hovertemplate: "%{hovertext}<extra></extra>",
+      hovertext: tooltipsFor(dots.customdata),
+      hovertemplate: HOVER_TEMPLATE,
     },
   ];
   if (state.compare !== null) data.push(profileTrace(state.compare));
