@@ -3,7 +3,7 @@
 Each row places the 15 CMAs from lowest (left) to highest (right) on one
 measure. Every row has its own scale (that quarter's min to max), so Python
 stores the min and max of each row in every quarter.
-docs/js/strip.js draws the dots and joins the selected CMA across rows.
+docs/js/strip.js draws the dots and marks the selected CMA on every row.
 """
 
 import plotly.graph_objects as go
@@ -38,7 +38,6 @@ def base_figure():
         xaxis=dict(range=[-0.04, 1.06], visible=False, fixedrange=True),
         yaxis=dict(range=[-0.7, n - 0.4], visible=False, fixedrange=True),
         hovermode="closest",
-        # A light grey guide line for each row.
         shapes=[dict(type="line", x0=0, x1=1, y0=n - 1 - i, y1=n - 1 - i, line=dict(color=style.GRID, width=1),
                      layer="below") for i in range(n)],
         annotations=[dict(text=label, xref="paper", x=-0.02, xanchor="right", y=n - 1 - i, showarrow=False,

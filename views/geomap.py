@@ -80,7 +80,6 @@ def prepare(df, cmas):
         "owRamp": style.OW_RAMP,    # used alone when only Ontario Works is shown
         "odspRamp": style.ODSP_RAMP,  # used alone when only ODSP is shown
         "outlines": json.loads(BOUNDARY_FILE.read_text(encoding="utf-8")),  # feature property: cma_code
-        # Labels sit next to each CMA's centre.
         "lat": [style.CMA_CENTRES[a][0] for a in abbrs],
         "lon": [style.CMA_CENTRES[a][1] for a in abbrs],
         "labelPosition": [style.LABEL_POSITIONS[a] for a in abbrs],

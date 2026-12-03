@@ -28,7 +28,6 @@ BOUNDARY_FILE = Path("data/clean/cma_boundaries.geojson")
 # because the OW and ODSP counts only cover Ontario.
 CMAS = pd.DataFrame(
     [
-        # code, name,                          abbr,  population table (17-10-0148),                       other tables (rent, income, unemployment)
         (505, "Ottawa", "OTT", "Ottawa - Gatineau (CMA), Ontario part, Ontario", "Ottawa-Gatineau, Ontario part"),
         (521, "Kingston", "KGN", "Kingston (CMA), Ontario", "Kingston, Ontario"),
         (529, "Peterborough", "PTB", "Peterborough (CMA), Ontario", "Peterborough, Ontario"),
@@ -76,7 +75,6 @@ def attach_cma_code(df, geo_column):
         match = df[df["geo"].str.startswith(label)]
         rows.append(match.assign(cma_code=cma["cma_code"]))
     out = pd.concat(rows)
-    # Each CMA-year should now appear exactly once.
     assert not out.duplicated(["cma_code", "year"]).any(), "duplicate CMA-year rows"
     return out[["cma_code", "year", "value"]]
 
@@ -161,7 +159,7 @@ def build_table():
 
 def build_boundaries():
     """Outlines of the 15 CMAs as GeoJSON (longitude / latitude), for the map."""
-    import geopandas  # only needed here, to read the shapefile
+    import geopandas
 
     shapes = geopandas.read_file(f"zip://{BOUNDARY_ZIP}")
     # CMAPUID = province code (35 = Ontario) + CMA code. For Ottawa - Gatineau,
@@ -169,8 +167,6 @@ def build_boundaries():
     shapes = shapes[shapes["CMAPUID"].isin([f"35{code}" for code in CMAS["cma_code"]])]
     assert len(shapes) == len(CMAS), "some CMAs are missing from the boundary file"
     shapes = shapes.to_crs(epsg=4326)
-    # Simplify to about 500 m detail: plenty for a map this size, and a much smaller file.
-    # Coordinates rounded to 0.001 degrees (about 100 m) keep the file small.
     shapes["geometry"] = shapes.simplify(0.005, preserve_topology=True).set_precision(0.001)
     shapes["cma_code"] = shapes["CMAPUID"].str[2:].astype(int)
     geojson = json.loads(shapes[["cma_code", "geometry"]].to_json())
