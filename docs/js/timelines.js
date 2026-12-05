@@ -315,14 +315,45 @@ function setUpBrush() {
   const div = document.getElementById("brush");
   Plotly.newPlot(div, figure.data, figure.layout, PLOTLY_CONFIG);
   div.on("plotly_selected", (event) => {
-    if (!event?.range) return;
-    const startQuarter = quarterFromYear(event.range.x[0]);
-    const endQuarter = quarterFromYear(event.range.x[1]);
-    if (endQuarter > startQuarter) setState({ brush: [startQuarter, endQuarter] });
+    if (!event?.range?.x) return;
+    const [a,b] = event.range.x;
+    const startQuarter = quarterFromYear(
+      Math.min(a,b)
+    );
+    const endQuarter = quarterFromYear(
+      Math.max(a,b)
+    );
+    if (endQuarter > startQuarter) 
+      stopPlaying();
+    setState({ brush: [startQuarter, endQuarter] });
   });
   div.on("plotly_deselect", () => setState({ brush: null }));
 }
 
 function clearBrush() {
   Plotly.relayout("brush", { selections: [] });
+}
+
+function setBrushPeriod(start, end) {
+  if (
+    start < 0 ||
+    end <= start ||
+    end > LAST_QUARTER
+  ) return;
+
+  stopPlaying();
+
+  setState({brush: [start, end]});
+
+  Plotly.relayout("brush", {
+    selections: [{
+      type: "rect",
+      xref: "x",
+      yref: "y",
+      x0: APP.timeX[start],
+      x1: APP.timeX[end],
+      y0: 0,
+      y1: 1,
+    }]
+  });
 }

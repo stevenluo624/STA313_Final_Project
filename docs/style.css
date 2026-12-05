@@ -135,9 +135,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .chart.timelines { height: 430px; }
 .chart.strip { height: 400px; }
 
-.brush-row { display: flex; align-items: center; }
+.brush-row { display: flex; align-items: center; width: 100%}
 .brush-label { width: 120px; flex: none; font-size: 11.5px; color: var(--muted); }
-.chart.brush { flex: 1; height: 34px; }
+.chart.brush { flex: 1 1 0; min-width: 0; height: 34px; }
 
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .swatch { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; }
@@ -253,4 +253,57 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
 .enhancement-controls .note{
   margin-top: 10px;
+}
+
+.brush-tools{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+
+.brush-presets{
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+#brush-period{
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.brush-tools button{
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 11px;
+  width: auto;
+}
+
+.brush-tools button:hover{
+  background: #f0f0f0;
+}
+
+.brush-tools button:disabled{
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.brush-tools button.active{
+  background: #222;
+  color: white;
+  border-color: #222;
+}
+
+#clear-period{
+  margin-left: 4px;
 }

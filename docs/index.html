@@ -98,29 +98,52 @@
   </div>
 
   <div class="row bottom">
-    <section class="panel">
-      <div class="badge corner">1d</div>
-      <h2>How have caseloads, rent, income and jobs moved together?</h2>
-      <p class="caption">Grey lines show the average of the 15 CMAs until you select a CMA.</p>
-      <div id="timelines" class="chart timelines"></div>
-      <div class="brush-row">
-        <span class="brush-label">Drag to set period</span>
-        <div id="brush" class="chart brush"></div>
-      </div>
-      <div class="legend" id="timeline-legend"></div>
-    </section>
+  <section class="panel">
+    <div class="badge corner">1d</div>
+    <h2>How have caseloads, rent, income and jobs moved together?</h2>
+    <p class="caption">
+      Grey lines show the average of the 15 CMAs until you select a CMA.
+    </p>
+    <div id="timelines" class="chart timelines"></div>
 
-    <section class="panel">
-      <div class="badge corner">1e</div>
-      <div class="panel-head">
-        <h2>How does the selected CMA compare with the rest?</h2>
-        <button id="clear-selection" class="clear">✕ Clear</button>
+    <div class="brush-row">
+      <span class="brush-label">Drag to set period</span>
+      <div id="brush" class="chart brush"></div>
+    </div>
+
+    <div class="brush-tools">
+      <span id="brush-period">No period selected</span>
+      <div class="brush-presets">
+        <button data-period="2008 Q4,2009 Q2">
+          Recession
+        </button>
+        <button data-period="2020 Q1,2021 Q1">
+          COVID-19
+        </button>
+        <button data-period="recent">
+          Last 5 years
+        </button>
+        <button id="clear-period">
+          Clear period
+        </button>
       </div>
-      <p class="caption">Each row places the 15 CMAs from lowest (left) to highest (right).</p>
-      <div id="strip" class="chart strip"></div>
-      <div class="legend" id="strip-legend"></div>
-    </section>
-  </div>
+    </div>
+    <div class="legend" id="timeline-legend"></div>
+  </section>
+  <section class="panel">
+    <div class="badge corner">1e</div>
+    <div class="panel-head">
+      <h2>How does the selected CMA compare with the rest?</h2>
+      <button id="clear-selection" class="clear">✕ Clear</button>
+    </div>
+    <p class="caption">
+      Each row places the 15 CMAs from lowest (left) to highest (right).
+    </p>
+    <div id="strip" class="chart strip"></div>
+    <div class="legend" id="strip-legend"></div>
+    <div id="comparison-summary" class="comparison-summary"></div>
+  </section>
+</div>
 </main>
 
 <div id="caseload-page" class="zoom-page" hidden>

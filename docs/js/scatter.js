@@ -216,7 +216,39 @@ function drawArrows(panel, traces, layout) {
     measureValue(state.measure, quarter, cma),
     measureValue(panel.column, quarter, cma),
   ];
-  const cmaIds = ALL_CMAS.filter(
+  const formatChange = (column, change) => {
+    const sign = change >= 0 ? "+" : "-";
+    const amount = Math.abs(change);
+    if (column == "rent" || column == "income"){
+      return sign + "$" + amount.toLocaleString("en-CA", {
+        maximumFractionDigits: 0
+      });
+    }
+    if (column == "rent_share" || column == "unemployment") {
+      return sign + amount.toFixed(1) + "pp";
+    }
+    return sign + amount.toFixed(1);
+  }
+  const changeTooltip = (cma) => {
+    const [x0, y0] = pointAt(startQuarter, cma);
+    const [x1, y1] = pointAt(endQuarter, cma);
+    const economicChange = x1 - x0;
+    const caseloadChange = y1 - y0;
+    return [
+      `<b>${cmaName(cma)}</b>`,
+      `${APP.periods[startQuarter]} -> ${APP.periods[endQuarter]}`,
+      "",
+      `${STYLE.measures[state.measure].axis}:`,
+      `${formatValue(state.measure, x0)} -> ${formatValue(state.measure, x1)}`,
+      `Change: ${formatChange(state.measure, economicChange)}`,
+      "",
+      `${panel.name} cases per 1,000`,
+      `${y0.toFixed(1)} -> ${y1.toFixed(1)}`,
+      `Change: ${formatChange(panel.column, caseloadChange)}`
+    ].join("<br>");
+    };
+  
+    const cmaIds = ALL_CMAS.filter(
     (cma) => shownInScatter(cma) && ![...pointAt(startQuarter, cma), ...pointAt(endQuarter, cma)].includes(null),
   );
   cmaIds.forEach((cma) =>
@@ -228,7 +260,7 @@ function drawArrows(panel, traces, layout) {
     x: cmaIds.map((cma) => pointAt(endQuarter, cma)[0]),
     y: cmaIds.map((cma) => pointAt(endQuarter, cma)[1]),
     customdata: cmaIds,
-    hovertext: tooltipsFor(cmaIds, endQuarter),
+    hovertext: cmaIds.map(changeTooltip),
     hovertemplate: HOVER_TEMPLATE,
     marker: { size: 14, opacity: 0 },
   };
