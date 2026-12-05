@@ -126,6 +126,7 @@ function setState(changes, options = {}) {
 function drawAll(options) {
   drawControls();
   syncMenus();
+  drawOverview();
   drawBrushControls();
   drawGeomap();
   drawScatter(options);

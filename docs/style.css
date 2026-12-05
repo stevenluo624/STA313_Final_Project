@@ -307,3 +307,25 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 #clear-period{
   margin-left: 4px;
 }
+
+.overview-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.overview-card{
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.overview-card strong{
+  font-size: 25px;
+  color: var(--accent);
+}
