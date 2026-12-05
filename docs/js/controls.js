@@ -67,6 +67,7 @@ function setUpControls() {
 }
 
 setUpControls();
+setUpEnhancements();
 setUpBrush();
 drawAll({});
 setUpCaseloadZoom();

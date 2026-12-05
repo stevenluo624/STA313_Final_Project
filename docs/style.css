@@ -205,3 +205,52 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+.enhancement-controls{
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.enhancement-controls h2{
+  margin-bottom: 12px;
+}
+.cma-selection-row{
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cma-control{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 240px;
+}
+.cma-control label{
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.cma-control select{
+  width: 100%;
+  min-width: 0;
+}
+
+.primary-label{
+  color: var(--selected);
+}
+
+.compare-label{
+  color: var(--compare);
+}
+
+#compare-cma:disabled{
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: #f4f4f4;
+}
+
+.enhancement-controls .note{
+  margin-top: 10px;
+}
